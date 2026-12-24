@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+.nuget-packages/
+App_Data/keys/
+App_Data/ems.json
+*-smoke.*.log
+
+.idea/
+App_Data/
+bin/
+obj/
+appsettings.Development.json

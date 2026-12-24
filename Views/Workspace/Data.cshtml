@@ -1,0 +1,52 @@
+@model WorkspacePage
+@{ ViewData["Title"]=Model.Title; }
+<div class="page-heading">
+ <div><p class="eyebrow">ADMIN WORKSPACE</p><h1>@Model.Title</h1><p class="muted">@Model.Description</p></div>
+ @if(!Model.Planned){
+  <div class="toolbar-actions">
+   @if(Model.Export is { } export){<a class="button outline" asp-controller="Tools" asp-action="Export" asp-route-kind="@export">Download CSV</a>}
+   <button class="button outline" type="button" onclick="window.print()">Print</button>
+  </div>
+ }
+</div>
+@if(Model.Planned){
+ <section class="panel hr-workspace-state">
+  <span class="hr-plan-badge">Planned</span><h2>Not available yet</h2>
+  <p>This entry is part of the new navigation. It doesn’t store records or run transactions yet.</p>
+  <a class="button outline" asp-controller="Home" asp-action="Index">Back to Dashboard</a>
+ </section>
+}else{
+ <section class="panel">
+  @if(Model.Title=="Employee Salary"){
+   <form class="people-filters" method="get" asp-action="Salary"><label>Search<input type="search" name="q" value="@ViewBag.SalaryQuery" placeholder="Employee or department"/></label><button class="button primary">Apply</button></form>
+  }
+  @if(Model.ReportKey is { } key && Model.Date is { } day){
+   <form class="people-filters" method="get" asp-action="Report">
+    <input type="hidden" name="kind" value="@key"/>
+    <label>Date<input type="date" name="date" value="@day.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture)" required /></label>
+    <button class="button primary">Apply</button>
+   </form>
+  }
+  <div class="table-scroll"><table>
+   <thead><tr>@foreach(var label in Model.Columns){<th scope="col">@label</th>}@if(Model.Title=="Employee Salary"){<th scope="col">Actions</th>}</tr></thead>
+   <tbody>
+    @foreach(var row in Model.Rows){
+     <tr>
+     @for (var i = 0; i < row.Values.Length; i++)
+     {
+         <td>
+         @if (i == 0 && row.EmployeeId is int employeeId)
+         {
+             <span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (employeeId, row.Values[i])) <span>@row.Values[i]</span></span>
+         }
+         else { @row.Values[i] }
+         </td>
+     }
+     @if(Model.Title == "Employee Salary" && row.EmployeeId is { } id){<td><a class="text-link" asp-controller="Employees" asp-action="Edit" asp-route-id="@id">Edit salary</a></td>}
+     </tr>
+    }
+   </tbody>
+  </table></div>
+  @if(Model.Rows.Count==0){<p class="empty-inline">No matching records.</p>}
+ </section>
+}

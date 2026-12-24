@@ -1,0 +1,17 @@
+@model Employee
+@{ ViewData["Title"] = "Staff invitation"; }
+<section class="panel" style="padding: 1.5rem">
+    <h1>Staff invitation</h1>
+    <p>Send this link privately to <strong><span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (Model.Id, Model.Name)) <span>@Model.Name</span></span></strong> (@Model.Email). It expires in 24 hours and works once.</p>
+    <label for="staffInvitation">Password setup link</label>
+    <input id="staffInvitation" style="width:100%" readonly value="@ViewData["InvitationPath"]" />
+    <p class="muted">They can sign in as Staff with their work email or assigned username after setting a password. A localhost link works only on this computer.</p>
+    <a class="button outline" asp-action="Details" asp-route-id="@Model.Id">Back to employee</a>
+</section>
+@section Scripts {
+<script>
+    const inviteLink = document.getElementById('staffInvitation');
+    inviteLink.value = new URL(inviteLink.value, window.location.origin).href;
+    inviteLink.addEventListener('focus', () => inviteLink.select());
+</script>
+}

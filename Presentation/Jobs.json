@@ -1,0 +1,122 @@
+[
+  {
+    "Id": 1,
+    "Title": "IT Support Specialist",
+    "Department": "Information Technology",
+    "Location": "Phnom Penh",
+    "Type": "Full-time",
+    "Openings": 2,
+    "Status": "Open",
+    "Description": "Keep workplace systems reliable and help colleagues resolve support requests.",
+    "Responsibilities": "Diagnose laptop, printer and connectivity issues.\nSet up devices and accounts for new hires.\nDocument fixes and escalate unresolved tickets.",
+    "Qualifications": "Experience supporting Windows and office applications.\nFamiliarity with Wi-Fi, DNS and basic network troubleshooting.\nAbility to explain fixes to nontechnical colleagues."
+  },
+  {
+    "Id": 2,
+    "Title": "HR Coordinator",
+    "Department": "People Operations",
+    "Location": "Takhmao",
+    "Type": "Full-time",
+    "Openings": 1,
+    "Status": "Open",
+    "Description": "Coordinate onboarding, employee records, and day-to-day people operations.",
+    "Responsibilities": "Prepare onboarding documents and first-day schedules.\nUpdate employee files and answer policy questions.",
+    "Qualifications": "Experience maintaining confidential records.\nStrong scheduling and spreadsheet skills."
+  },
+  {
+    "Id": 3,
+    "Title": "Finance Assistant",
+    "Department": "Finance",
+    "Location": "Phnom Penh",
+    "Type": "Contract",
+    "Openings": 1,
+    "Status": "Open",
+    "Description": "Support monthly reconciliations, expense checks, and payroll preparation.",
+    "Responsibilities": "Match receipts to expense claims and flag discrepancies.\nReconcile monthly balances and prepare payroll summaries.",
+    "Qualifications": "Knowledge of bookkeeping and reconciliations.\nAbility to check spreadsheet formulas and trace errors."
+  },
+  {
+    "Id": 4,
+    "Title": "Customer Success Specialist",
+    "Department": "Customer Success",
+    "Location": "Phnom Penh",
+    "Type": "Full-time",
+    "Openings": 1,
+    "Status": "Reviewing",
+    "Description": "Guide new customers through onboarding and follow up on service requests.",
+    "Responsibilities": "Run product walkthroughs and track onboarding milestones.\nCoordinate support tickets and confirm resolutions.",
+    "Qualifications": "Experience in customer support or training.\nClear written communication and follow-up skills."
+  },
+  {
+    "Id": 5,
+    "Title": "Sales Coordinator",
+    "Department": "Sales",
+    "Location": "Takhmao",
+    "Type": "Contract",
+    "Openings": 1,
+    "Status": "Open",
+    "Description": "Maintain accurate sales records and coordinate handoffs to customer success.",
+    "Responsibilities": "Update deal stages and prepare weekly pipeline reports.\nConfirm contract details before customer handoff.",
+    "Qualifications": "Experience with CRM tools and spreadsheets.\nAbility to organize multiple deadlines."
+  },
+  {
+    "Id": 6,
+    "Title": "Content Producer",
+    "Department": "Marketing",
+    "Location": "Phnom Penh",
+    "Type": "Full-time",
+    "Openings": 1,
+    "Status": "Open",
+    "Description": "Create product stories and maintain the publication calendar.",
+    "Responsibilities": "Interview product teams and draft articles.\nEdit copy and schedule approved content.",
+    "Qualifications": "A portfolio of published writing or video work.\nExperience editing content for different audiences."
+  },
+  {
+    "Id": 7,
+    "Title": "Operations Coordinator",
+    "Department": "Operations",
+    "Location": "Phnom Penh",
+    "Type": "Full-time",
+    "Openings": 1,
+    "Status": "Reviewing",
+    "Description": "Coordinate operational handoffs and track delivery commitments.",
+    "Responsibilities": "Assign owners to delivery tasks and monitor due dates.\nReport delays and coordinate revised schedules.",
+    "Qualifications": "Experience tracking projects across teams.\nAbility to prioritize time-sensitive work."
+  },
+  {
+    "Id": 8,
+    "Title": "Office Administrator",
+    "Department": "Administration",
+    "Location": "Takhmao",
+    "Type": "Full-time",
+    "Openings": 1,
+    "Status": "Closed",
+    "Description": "Organize office supplies and support administrative requests.",
+    "Responsibilities": "Monitor inventory and place supply orders.\nCoordinate meeting rooms and vendor visits.",
+    "Qualifications": "Experience using calendars and office software.\nAbility to maintain accurate purchasing records."
+  },
+  {
+    "Id": 9,
+    "Title": "UI/UX Designer",
+    "Department": "Product",
+    "Location": "Phnom Penh",
+    "Type": "Full-time",
+    "Openings": 1,
+    "Status": "Open",
+    "Description": "Design and test accessible product interfaces with the team.",
+    "Responsibilities": "Create wireframes and interactive prototypes.\nRun usability tests and share findings with engineers.",
+    "Qualifications": "Portfolio showing user research and design decisions.\nProficiency in prototyping and accessible interface design."
+  },
+  {
+    "Id": 10,
+    "Title": "QA Analyst",
+    "Department": "Quality Assurance",
+    "Location": "Phnom Penh",
+    "Type": "Full-time",
+    "Openings": 2,
+    "Status": "Open",
+    "Description": "Write test cases, investigate defects, and verify new releases.",
+    "Responsibilities": "Turn acceptance criteria into test scenarios.\nRecord reproduction steps and verify fixes before release.",
+    "Qualifications": "Experience testing web applications.\nAbility to write clear bug reports and regression plans."
+  }
+]

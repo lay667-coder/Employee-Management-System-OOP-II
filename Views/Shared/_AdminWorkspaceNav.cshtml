@@ -1,0 +1,85 @@
+@using Microsoft.Extensions.Hosting
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment appEnvironment
+@using Microsoft.AspNetCore.Routing
+@{
+    var routeController=ViewContext.RouteData.Values["controller"]?.ToString();
+    var routeAction=ViewContext.RouteData.Values["action"]?.ToString();
+    NavLink Plan(string label,string slug,string? badge=null) => new(label,"Workspace","Planned","key",slug,badge??"Planned");
+    NavLink Report(string label,string slug) => new(label,"Workspace","Report","kind",slug);
+    bool Current(NavLink link) => string.Equals(routeController,link.Controller,StringComparison.OrdinalIgnoreCase)
+        && string.Equals(routeAction,link.Action,StringComparison.OrdinalIgnoreCase)
+        && (link.Query is null || Context.Request.Query[link.Query].ToString()==link.Value);
+    string? Link(NavLink link) => Url.Action(link.Action,link.Controller,link.Query is null?null:new RouteValueDictionary{{link.Query,link.Value}});
+    string Glyph(string key) => key switch {
+        "ticket"=>"M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6Zm11 2v1m0 2v2m0 2v1",
+        "calendar"=>"M4 6h16v15H4zM4 10h16M8 3v5m8-5v5m-8 6h2m4 0h2m-8 3h2",
+        "study"=>"m2 9 10-5 10 5-10 5L2 9Zm4 2v5c3 3 9 3 12 0v-5m4-2v8",
+        "trend"=>"m3 18 5-5 4 2 7-8M15 7h4v4",
+        "users"=>"M3 20c0-3 2-5 6-5s6 2 6 5m4-4v5m-2-2h4M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+        "cart"=>"M3 4h2l2 11h11l3-8H6m3 12h.1m8 0h.1",
+        "money"=>"M3 6h15v11H3zM6 3h15v11m-7-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
+        "asset"=>"m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10",
+        "report"=>"M4 20V4h16v16H4Zm4-4v-3m4 3V8m4 8v-5",
+        _=>"M5 3h10l4 4v14H5zM14 3v5h5M8 13h8m-8 4h8"
+    };
+    var groups = new (string? Category,string Label,string Icon,NavLink[] Links,bool Direct)[]{
+        (null,"Tickets","ticket",[Plan("Tickets","tickets")],false),
+        (null,"Holidays","calendar",[Plan("Holidays","holidays")],true),
+        (null,"Attendance","calendar",[new("Attendance","Home","Attendance"),new("Leave","Home","Leaves")],false),
+        (null,"Performance","study",[new("Performance Reviews","Tools","Performance")],false),
+        (null,"Training","study",[Plan("Training","training")],false),
+        ("RECRUITMENT","Jobs","trend",[appEnvironment.IsEnvironment("Presentation")?new("Jobs","Recruitment","Jobs"):Plan("Jobs","jobs")],true),
+        (null,"Candidates","users",[Plan("Candidates","candidates")],true),
+        (null,"Referrals","users",[Plan("Referrals","referrals")],true),
+        (null,"Resume Parsing","file",[Plan("Resume Parsing","resume-parsing","New · Planned")],true),
+        (null,"Campus Hiring","study",[Plan("Campus Hiring","campus-hiring","New · Planned")],true),
+        ("FINANCE & ACCOUNTS","Sales","cart",[Plan("Sales","sales")],false),
+        (null,"Accounting","file",[Plan("Accounting","accounting")],false),
+        (null,"Payroll","money",[new("Employee Salary","Workspace","Salary"),new("Payslip","Home","Payroll"),new("Payroll Items","Workspace","PayrollItems")],false),
+        ("ADMINISTRATION","Assets","asset",[Plan("Assets","assets"),Plan("Asset Categories","asset-categories")],false),
+        (null,"Reports","report",[
+            Plan("Expense Report","expense-report"),Plan("Invoice Report","invoice-report"),Plan("Payment Report","payment-report"),
+            Plan("Project Report","project-report"),Plan("Task Report","task-report"),Report("User Report","user"),
+            Report("Employee Report","employee"),Report("Payslip Report","payslip"),Report("Attendance Report","attendance"),
+            Report("Leave Report","leave"),Report("Daily Report","daily"),new("Reports Overview","Home","Reports")],false),
+        (null,"Staff Access","users",[new("Staff Access","Tools","StaffAccessSettings")],true)
+    };
+}
+@foreach(var sourceGroup in groups)
+{
+    var group = sourceGroup;
+    if (appEnvironment.IsEnvironment("Presentation"))
+    {
+        group.Links = sourceGroup.Links.Where(link => link.Action != "Planned").ToArray();
+        if (group.Links.Length==0) continue;
+    }
+    if(group.Category is { } category){<div class="hr-nav-label">@category</div>}
+    if(group.Direct)
+    {
+        var item=group.Links[0];
+        <a class="hr-menu-entry @(Current(item)?"selected":null)" href="@Link(item)" aria-current="@(Current(item)?"page":null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Glyph(group.Icon)"/></svg>
+            <span>@item.Label</span>
+            @if(item.Badge is { } badge){<small class="@(badge.StartsWith("New")?"hr-new-badge":"hr-plan-badge")">@badge</small>}
+        </a>
+    }
+    else
+    {
+        var current=group.Links.Any(Current);
+        <details class="hr-employee-nav hr-workspace-nav" open="@(current?"open":null)">
+          <summary class="@(current?"selected":null)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Glyph(group.Icon)"/></svg><span>@group.Label</span></summary>
+          <div class="hr-subnav">
+          @foreach(var item in group.Links)
+          {
+              var selected=Current(item);
+              <a class="hr-menu-entry @(selected?"selected":null)" href="@Link(item)" aria-current="@(selected?"page":null)"><span>@item.Label</span>
+              @if(item.Badge is { } badge){<small class="hr-plan-badge">@badge</small>}
+              </a>
+          }
+          </div>
+        </details>
+    }
+}
+@functions {
+    private sealed record NavLink(string Label,string Controller,string Action,string? Query=null,string? Value=null,string? Badge=null);
+}

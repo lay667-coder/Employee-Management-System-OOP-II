@@ -1,0 +1,244 @@
+@using System.Globalization
+@{
+    ViewData["Title"] = "Dashboard";
+    var employees = (List<Employee>)ViewBag.Employees;
+    var team = (List<Employee>)ViewBag.Team;
+    var teamPhotoIds = (HashSet<int>)ViewBag.TeamPhotoIds;
+    var leaves = (List<LeaveRequest>)ViewBag.Leaves;
+    var attendance = (List<Attendance>)ViewBag.Attendance;
+    var payroll = (List<Payroll>)ViewBag.Payroll;
+    var admin = User.IsInRole("Admin");
+    var peopleCount = employees.Count;
+    var presentToday = attendance.Count(item => item.Date == DateOnly.FromDateTime(DateTime.Today) && item.CheckIn.HasValue);
+    var pendingLeaves = leaves.Count(item => item.Status == "Pending");
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var scheduledLeaves = leaves
+        .Where(item => item.Status == "Approved" && item.To >= today)
+        .OrderBy(item => item.From)
+        .Take(3)
+        .ToList();
+    var departmentGroups = employees.GroupBy(item => item.Department).OrderByDescending(group => group.Count()).ToList();
+    var weeklyAttendance = Enumerable.Range(0, 7).Select(offset =>
+    {
+        var day = DateOnly.FromDateTime(DateTime.Today.AddDays(offset - 6));
+        var count = attendance.Count(item => item.Date == day && item.CheckIn.HasValue);
+        var percentage = employees.Count == 0 ? 0 : Math.Min(100, count * 100 / employees.Count);
+        return (Day: day, Count: count, Percentage: percentage);
+    }).ToList();
+    var monthlyHires = Enumerable.Range(0, 6).Select(offset =>
+    {
+        var month = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(offset - 5);
+        var count = employees.Count(item => item.HireDate.Year == month.Year && item.HireDate.Month == month.Month);
+        return (Month: month, Count: count);
+    }).ToList();
+    var maxHires = Math.Max(monthlyHires.Max(item => item.Count), 1);
+    var activeCount = employees.Count(e => e.Status == "Active");
+    var onLeaveCount = employees.Count(e => e.Status == "On leave");
+    var inactiveCount = employees.Count(e => e.Status == "Inactive");
+    var otherCount = peopleCount - activeCount - onLeaveCount - inactiveCount;
+    var todayRows = attendance.Where(item => item.Date == today).ToList();
+    var checkedIn = todayRows.Count(item => item.CheckIn.HasValue && !item.CheckOut.HasValue);
+    var checkedOut = todayRows.Count(item => item.CheckIn.HasValue && item.CheckOut.HasValue);
+    var noCheckIn = Math.Max(peopleCount - checkedIn - checkedOut, 0);
+    int Percent(int count) => peopleCount == 0 ? 0 : (int)Math.Round(100.0 * count / peopleCount);
+    var statusSummary = new (string Label, int Count, string Tone)[]
+    {
+        ("Active", activeCount, "green"), ("On leave", onLeaveCount, "amber"),
+        ("Inactive", inactiveCount, "slate"), ("Other", otherCount, "blue")
+    };
+    var kpis = new (string Label, string Value, string Hint, string Tone, string Glyph, string Controller, string Action)[]
+    {
+        ("Total employees", peopleCount.ToString("N0"), "View directory", "orange", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-12a4 4 0 0 1 0 8m-3-4a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z", "Employees", "Index"),
+        ("Attendance today", $"{presentToday}/{peopleCount}", "View attendance", "green", "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "Home", "Attendance"),
+        ("Pending leave", pendingLeaves.ToString("N0"), "Review requests", "blue", "M4 6h16v15H4zM4 11h16M8 3v5m8-5v5m-7 8 2 2 4-4", "Home", "Leaves"),
+        ("Payroll this month", "$" + payroll.Sum(p => p.Net).ToString("N0", CultureInfo.CurrentCulture), "View payslips", "violet", "M3 6h18v12H3zM3 10h18m-14 4h4", "Home", "Payroll"),
+        ("Departments", departmentGroups.Count.ToString("N0"), "Manage departments", "blue", "M4 20h16M6 20V4h12v16M9 8h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1", "Tools", "Departments"),
+        ("Active employees", activeCount.ToString("N0"), "Browse employees", "green", "M4 13l5 5 11-11", "Employees", "Index"),
+        ("Hired this month", monthlyHires.Last().Count.ToString("N0"), "View employee report", "amber", "M3 20c0-3 2-5 6-5s6 2 6 5m4-8v7m-3.5-3.5h7M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z", "Workspace", "Report"),
+        ("Roles to assign", Convert.ToInt32(ViewBag.ReviewCount).ToString("N0"), "View designations", "orange", "M4 7h16v14H4zM8 7V4h8v3m-12 5h16m-10 0v2h4v-2", "Employees", "Designations")
+    };
+
+}
+<div class="hr-dashboard-head">
+    <div><h1>Admin Dashboard</h1><p>Dashboard / Admin Dashboard</p></div>
+    <time datetime="@DateTime.Today.ToString("yyyy-MM-dd")">@DateTime.Today.ToString("ddd, MMM d, yyyy", CultureInfo.CurrentCulture)</time>
+</div>
+<div class="dashboard-hero">
+    <div class="hero-copy">
+        <span class="hero-initial" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault() ?? 'A')</span>
+        <div><h2>Welcome back, @User.Identity?.Name</h2>
+        <p class="welcome-note"><b>@pendingLeaves</b> pending leave @(pendingLeaves == 1 ? "request" : "requests") &middot; <b>@presentToday</b> checked in today</p></div>
+    </div>
+    <div class="hero-actions">
+        <a class="button hero-secondary" asp-controller="Home" asp-action="Leaves">Review leave</a>
+        <a class="button primary" asp-controller="Employees" asp-action="Create">+ Add employee</a>
+    </div>
+</div>
+
+
+<section class="oop-kpi-grid" aria-label="Human resources overview">
+    @foreach (var kpi in kpis)
+    {
+        <article class="panel oop-kpi" data-tone="@kpi.Tone">
+            <div class="oop-kpi-top">
+               <span class="oop-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="@kpi.Glyph"/></svg></span>
+               <h2>@kpi.Label</h2>
+            </div>
+            <strong>@kpi.Value</strong>
+            <a asp-controller="@kpi.Controller" asp-action="@kpi.Action" asp-route-kind="@(kpi.Action == "Report" ? "employee" : null)" asp-route-status="@(kpi.Label == "Active employees" ? "Active" : null)">@kpi.Hint <span aria-hidden="true">&rsaquo;</span></a>
+        </article>
+    }
+</section>
+
+<section class="oop-insights" aria-label="Workforce insights">
+    <article class="panel oop-insight">
+        <header><h2>Employees by department</h2><span class="oop-period">Current roster</span></header>
+        @if (departmentGroups.Count == 0) { <p class="empty-inline">No departments have employees yet.</p> }
+        @foreach (var dept in departmentGroups.Take(6))
+        {
+            <div class="oop-dept-row"><span>@dept.Key</span><strong>@dept.Count()</strong><div class="oop-track" aria-hidden="true"><i style="width:@(Percent(dept.Count()))%"></i></div></div>
+        }
+        <a class="oop-panel-link" asp-controller="Tools" asp-action="Departments">View departments <span aria-hidden="true">&rsaquo;</span></a>
+    </article>
+    <article class="panel oop-insight">
+        <header><h2>Employee status</h2><span class="oop-period">All employees</span></header>
+        <p class="oop-total"><strong>@peopleCount</strong> <span>Total employees</span></p>
+        <div class="oop-status-span" aria-hidden="true">
+            @foreach (var status in statusSummary.Where(s => s.Count > 0))
+            {
+                <i data-tone="@status.Tone" style="flex-grow:@(status.Count)"></i>
+            }
+        </div>
+        <dl class="oop-status-list">
+            @foreach (var status in statusSummary.Where(s => s.Label != "Other" || s.Count > 0))
+            {
+                <div data-tone="@status.Tone"><dt><i aria-hidden="true"></i>@status.Label</dt><dd>@status.Count</dd></div>
+            }
+        </dl>
+        <a class="oop-panel-link" asp-controller="Employees" asp-action="Index">View employees <span aria-hidden="true">&rsaquo;</span></a>
+    </article>
+    <article class="panel oop-insight">
+        <header><h2>Attendance overview</h2><span class="oop-period">Today</span></header>
+        <div class="oop-presence">
+            <div class="oop-ring" style="--progress:@(Percent(presentToday))%" aria-hidden="true"><strong>@Percent(presentToday)%</strong></div>
+            <div class="oop-presence-copy"><strong>@presentToday</strong><span>of @peopleCount employees checked in</span></div>
+        </div>
+        <dl class="oop-status-list">
+            <div data-tone="green"><dt><i aria-hidden="true"></i>Currently checked in</dt><dd>@checkedIn</dd></div>
+            <div data-tone="blue"><dt><i aria-hidden="true"></i>Checked out</dt><dd>@checkedOut</dd></div>
+            <div data-tone="slate"><dt><i aria-hidden="true"></i>No check-in recorded</dt><dd>@noCheckIn</dd></div>
+        </dl>
+        <a class="oop-panel-link" asp-controller="Home" asp-action="Attendance">View attendance <span aria-hidden="true">&rsaquo;</span></a>
+    </article>
+</section>
+
+<nav class="work-queue" aria-label="Today’s tasks">
+    <a asp-action="Leaves"><b>@pendingLeaves</b><span>Pending leave</span>↗</a>
+    <a asp-controller="Tools" asp-action="Departments"><b>@ViewBag.ReviewCount</b><span>Roles to assign</span>↗</a>
+    <a asp-controller="Employees" asp-action="Index" asp-route-status="Active"><b>@(employees.Count(e=>e.Status=="Active"))</b><span>Active employees</span>↗</a>
+</nav>
+<div class="dashboard-grid">
+    <section class="panel dashboard-team">
+        <div class="panel-heading">
+            <div><p class="eyebrow">PEOPLE DIRECTORY</p><h2>Team overview</h2><p>Your team, organized by department.</p></div>
+            @if (admin)
+            {
+                <a class="text-link" asp-controller="Employees" asp-action="Index">View directory <span aria-hidden="true">↗</span></a>
+            }
+        </div>
+        <div class="team-list">
+            @foreach (var employee in team)
+            {
+                <div class="team-row dashboard-person">
+                    @if (teamPhotoIds.Contains(employee.Id))
+                    {
+                        <img class="avatar directory-portrait" src="@Url.Action("ProfileImage", "Employees", new { id = employee.Id })" alt="" />
+                    }
+                    else
+                    {
+                        <span class="avatar pastel" aria-hidden="true">@employee.Initials</span>
+                    }
+                    <span class="person"><b>@employee.Name</b><small>@employee.Position</small></span>
+                    <span class="department">@employee.Department</span>
+                    <span class="status-pill @(employee.Status == "Active" ? "" : "inactive")">@employee.Status</span>
+                </div>
+            }
+            @if (!employees.Any())
+            {
+                <p class="empty-inline">No team members to show yet.</p>
+            }
+        </div>
+    </section>
+    <section class="panel department-panel">
+        <div class="panel-heading"><div><p class="eyebrow">ORGANIZATION</p><h2>Employees by department</h2><p>Current team distribution.</p></div><span class="dept-panel-icon">◈</span></div>
+        @foreach (var department in departmentGroups.Take(4))
+        {
+            var percentage = employees.Count == 0 ? 0 : department.Count() * 100 / employees.Count;
+            <div class="department-stat">
+                <div class="department-stat-head"><span>@department.Key</span><b>@department.Count()</b></div>
+                <div class="department-track"><i style="width:@percentage%"></i></div>
+            </div>
+        }
+        @if (!departmentGroups.Any())
+        {
+            <p class="empty-inline">Department information will appear here.</p>
+        }
+    </section>
+</div>
+
+<div class="dashboard-grid dashboard-grid-bottom">
+    <section class="panel chart-panel">
+        <div class="panel-heading"><div><p class="eyebrow">TIME & PRESENCE</p><h2>Attendance overview</h2><p>Check-ins over the past seven days.</p></div><span class="chart-legend"><i></i> Check-ins</span></div>
+        <div class="dashboard-chart">
+            @foreach (var point in weeklyAttendance)
+            {
+                <div class="dashboard-bar-group">
+                    <span class="dashboard-bar-value">@point.Count</span>
+                    <div class="dashboard-bar-track"><i style="height:@(point.Percentage)%"></i></div>
+                    <small>@point.Day.ToString("ddd", CultureInfo.CurrentCulture)</small>
+                </div>
+            }
+        </div>
+    </section>
+    <section class="panel chart-panel growth-panel">
+        <div class="panel-heading"><div><p class="eyebrow">TEAM MOMENTUM</p><h2>Recent hires</h2><p>New team members by month.</p></div><span class="growth-mark">✦</span></div>
+        <div class="growth-chart">
+            @foreach (
+var month in monthlyHires)
+            {
+                var height = Math.Max(month.Count == 0 ? 8 : month.Count * 100 / maxHires, 8);
+                <div class="growth-column"><span>@month.Count</span><i style="height:@height%"></i><small>@month.Month.ToString("MMM", CultureInfo.CurrentCulture)</small></div>
+            }
+        </div>
+    </section>
+</div>
+
+<div class="dashboard-grid dashboard-lower">
+    <section class="panel quick-panel">
+        <div class="panel-heading"><div><p class="eyebrow">SHORTCUTS</p><h2>Quick actions</h2><p>Keep your day moving.</p></div></div>
+        <div class="quick-actions">
+            <a asp-controller="Home" asp-action="Attendance"><span class="quick-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3.5v3m8-3v3M3.5 9.5h17"/></svg></span><span><b>Attendance records</b><small>Review team check-ins</small></span><i>↗</i></a>
+            <a asp-controller="Home" asp-action="Leaves"><span class="quick-icon purple"><svg viewBox="0 0 24 24"><path d="M19.5 4.5c-8 0-13 3.7-13 10.5a5 5 0 0 0 5 5c6.8 0 10.5-5 10.5-13V4.5zM4 21c2.2-5.3 5.9-9 11-11"/></svg></span><span><b>Review time off</b><small>Open the leave queue</small></span><i>↗</i></a>
+            <a asp-controller="Home" asp-action="Payroll"><span class="quick-icon green"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18m-13 5h3m3 0h2"/></svg></span><span><b>Payroll and payslips</b><small>Review employee pay statements</small></span><i>↗</i></a>
+            @if (admin)
+            {
+                <a asp-controller="Home" asp-action="Reports"><span class="quick-icon violet"><svg viewBox="0 0 24 24"><path d="M4 20V11m5 9V5m5 15v-7m5 7V8"/></svg></span><span><b>Open reports</b><small>Explore workforce insights</small></span><i>↗</i></a>
+            }
+        </div>
+    </section>
+    <section class="panel upcoming-panel">
+        <div class="panel-heading"><div><p class="eyebrow">UPCOMING</p><h2>Time off schedule</h2><p>Next scheduled absences.</p></div><a class="text-link" asp-controller="Home" asp-action="Leaves">All requests <span aria-hidden="true">↗</span></a></div>
+        @foreach (var leave in scheduledLeaves)
+        {
+            <div class="leave-row">
+                <span class="date-block"><b>@leave.From.ToString("dd", CultureInfo.CurrentCulture)</b><small>@leave.From.ToString("MMM", CultureInfo.CurrentCulture)</small></span>
+                <span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (leave.EmployeeId, leave.EmployeeName)) <span class="person"><b>@leave.EmployeeName</b><small>@leave.Type · @leave.From.ToString("MMM d", CultureInfo.CurrentCulture) – @leave.To.ToString("MMM d", CultureInfo.CurrentCulture)</small></span></span>
+                <span class="status-pill">@leave.Status</span>
+            </div>
+        }
+        @if (scheduledLeaves.Count == 0)
+        {
+            <p class="empty-inline">No upcoming time off.</p>
+        }
+    </section>
+</div>

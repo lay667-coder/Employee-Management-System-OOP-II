@@ -1,0 +1,14 @@
+@model (int Id, string Name)
+@inject Employee_Management_System.Services.StaffAccess Access
+@if (Access.HasPhoto(Model.Id))
+{
+    var url = Access.Admin ? Url.Action("ProfileImage", "Employees", new { id = Model.Id })
+                           : Url.Action("MyProfileImage", "Tools");
+    <img class="avatar directory-portrait staff-portrait" src="@url" alt="" loading="lazy" />
+}
+else
+{
+    var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(part => part[..1].ToUpperInvariant()));
+    <span class="avatar pastel staff-portrait" aria-hidden="true">@initials</span>
+}

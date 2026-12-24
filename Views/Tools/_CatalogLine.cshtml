@@ -1,0 +1,8 @@
+@model (string Kind,int Id,int Parent,string Name)
+<div class="org-line catalog-item">
+    <span>@(Model.Kind=="JobRole"?"Job role":Model.Name)</span>
+    <div class="org-buttons">
+        <button class="org-link" data-kind="@Model.Kind" data-id="@Model.Id" data-parent="@Model.Parent" data-name="@Model.Name">Rename</button>
+        <button class="table-action danger" data-kind="@Model.Kind" data-id="@Model.Id" data-parent="@Model.Parent" data-name="@Model.Name" data-archive>Archive</button>
+    </div>
+</div>

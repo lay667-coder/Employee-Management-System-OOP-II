@@ -1,0 +1,102 @@
+@model List<Employee>
+@{
+    var mode = (string)ViewBag.DirectoryView;
+    ViewData["Title"] = mode=="grid" ? "Employees Grid" : mode=="details" ? "Employees Details" : "Employees List";
+    var roles = (Dictionary<int,string>)ViewBag.Roles;
+    var photoIds = (HashSet<int>)ViewBag.PhotoIds;
+    int current = ViewBag.PageNumber;
+    string? PageLink(int number) => Url.Action("Index", new { page = number, q = ViewBag.Query,
+        department = ViewBag.Department, status = ViewBag.Status, sort = ViewBag.Sort, view = mode });
+}
+<div class="page-heading">
+    <div><p class="eyebrow">ORGANIZATION</p><h1>@ViewData["Title"] <span class="count-tag">@ViewBag.Total</span></h1></div>
+    <a class="button primary" asp-action="Create">+ Add New Employee</a>
+</div>
+<nav class="oop-directory-views" aria-label="Employee directory view">
+    <span>View</span>
+    <a asp-action="Index" asp-route-view="list" asp-route-q="@ViewBag.Query" asp-route-department="@ViewBag.Department" asp-route-status="@ViewBag.Status" asp-route-sort="@ViewBag.Sort" aria-current="@(mode == "list" ? "page" : null)">List</a>
+    <a asp-action="Index" asp-route-view="grid" asp-route-q="@ViewBag.Query" asp-route-department="@ViewBag.Department" asp-route-status="@ViewBag.Status" asp-route-sort="@ViewBag.Sort" aria-current="@(mode == "grid" ? "page" : null)">Grid</a>
+    <a asp-action="Index" asp-route-view="details" asp-route-q="@ViewBag.Query" asp-route-department="@ViewBag.Department" asp-route-status="@ViewBag.Status" asp-route-sort="@ViewBag.Sort" aria-current="@(mode == "details" ? "page" : null)">Details</a>
+</nav>
+<section class="panel people-list">
+    <form method="get" class="people-filters">
+        <input type="hidden" name="view" value="@mode"/>
+        <label>Search<input type="search" name="q" value="@ViewBag.Query" placeholder="Name, email, role or position" /></label>
+        <label>Department<select name="department"><option value="">All departments</option>
+        @foreach(var name in (List<string>)ViewBag.Departments){
+            <option selected="@(name==ViewBag.Department)">@name</option>
+        }</select></label>
+        <label>Status<select name="status"><option value="">All statuses</option>
+        @foreach(var state in new[]{"Active","On leave","Inactive"}){
+            <option selected="@(state==ViewBag.Status)">@state</option>
+        }</select></label>
+        <label>Sort by<select name="sort">
+            <option value="">Name A–Z</option><option value="new" selected="@(ViewBag.Sort=="new")">Newest hires</option>
+            <option value="department" selected="@(ViewBag.Sort=="department")">Department</option>
+        </select></label>
+        <button class="button primary">Apply</button><a class="button outline" asp-action="Index" asp-route-view="@mode">Reset</a>
+    </form>
+    @if(mode!="list"){
+      @if(mode=="details"){<p class="muted">Select an employee to see their full record.</p>}
+      <div class="hr-employee-cards">
+      @foreach(var e in Model) {
+        <article><div class="person-cell">@if (photoIds.Contains(e.Id)) { <img class="avatar directory-portrait" src="@Url.Action("ProfileImage", new { id = e.Id })" alt="" loading="lazy" /> }
+        else { <span class="avatar pastel">@e.Initials</span> }<span><b>@e.Name</b><small>@e.Email</small></span></div>
+          <p>@e.Position &middot; @e.Department</p><span class="status-pill @(e.Status=="Active"?"":"inactive")">@e.Status</span>
+          <p><a class="text-link" asp-action="Details" asp-route-id="@e.Id">View details</a> &middot; <a asp-action="Edit" asp-route-id="@e.Id">Edit</a></p></article>
+      }
+      </div>
+    }else{
+    <div class="table-scroll">
+    <table><thead><tr><th>EMPLOYEE</th><th>DEPARTMENT</th><th>POSITION / ROLE</th><th>HIRED</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+    <tbody>
+    @foreach(var e in Model){
+        <tr>
+            <td><a asp-action="Details" asp-route-id="@e.Id" class="person-cell">@if (photoIds.Contains(e.Id)) { <img class="avatar directory-portrait" src="@Url.Action("ProfileImage", new { id = e.Id })" alt="" loading="lazy" /> }
+        else { <span class="avatar pastel">@e.Initials</span> }<span><b>@e.Name</b><small>@e.Email</small></span></a></td>
+            <td data-title="Department">@e.Department</td>
+            <td data-title="Position"><span>@e.Position<small>@roles.GetValueOrDefault(e.JobRoleId??0,"Role unassigned")</small></span></td>
+            <td data-title="Hired">@e.HireDate.ToString("MMM d, yyyy")</td>
+            <td data-title="Status"><span class="status-pill @(e.Status=="Active"?"":e.Status=="On leave"?"pending":"inactive")">@e.Status</span></td>
+            <td><div class="row-links">
+                <a class="table-action" asp-action="Details" asp-route-id="@e.Id">View</a>
+                <a class="table-action" asp-action="Edit" asp-route-id="@e.Id">Edit</a>
+                <button type="button" class="table-action" data-manage="@e.Id" data-name="@e.Name" data-email="@e.Email" data-status="@e.Status" aria-label="More actions for @e.Name">•••</button>
+            </div></td>
+        </tr>
+    }
+    </tbody></table></div>
+    }
+    @if(Model.Count==0){<p class="empty-inline">No employees match these filters. <a class="text-link" asp-action="Index">Show everyone</a></p>}
+    @if(ViewBag.Pages>1){
+        <nav class="row-links" aria-label="Directory pages">
+        @if(current>1){<a class="button outline" href="@PageLink(current-1)">Previous</a>}
+        <span>Page @current of @ViewBag.Pages</span>
+        @if(current<ViewBag.Pages){<a class="button outline" href="@PageLink(current+1)">Next</a>}
+        </nav>
+    }
+</section>
+<dialog id="personActions" class="panel" aria-labelledby="personName">
+    <button class="table-action" style="float:right" onclick="this.closest('dialog').close()">Close</button>
+    <p class="eyebrow">ACCOUNT ACTIONS</p><h2 id="personName"></h2>
+    <form asp-action="SetStaffPassword" method="get">
+        <input type="hidden" name="id" data-password-employee /><button class="button outline full">Set Staff password</button>
+    </form>
+    <form asp-action="Delete" method="post" onsubmit="return confirm('Deactivate this employee and disable sign-in?')">
+        <input type="hidden" name="id"/><button class="table-action danger">Deactivate employee</button>
+    </form>
+</dialog>
+@section Scripts {
+<script>
+const modal = document.getElementById('personActions');
+document.querySelectorAll('[data-manage]').forEach(button => button.onclick = () => {
+    const info = button.dataset;
+    modal.querySelector('h2').textContent = info.name;
+    modal.querySelector('[data-password-employee]').value = info.manage;
+    const id = modal.querySelector('form[method=post] [name=id]');
+    id.value = info.manage;
+    id.form.hidden = info.status === 'Inactive';
+    modal.showModal();
+});
+</script>
+}

@@ -1,0 +1,27 @@
+@inject Employee_Management_System.Services.StaffAccess PortraitAccess
+@model Employee_Management_System.Models.PerformanceReview
+@{
+    ViewData["Title"] = Model.Id == 0 ? "New review" : "Edit review";
+}
+<div class="page-heading">
+    <div><p class="eyebrow">GROWTH & DEVELOPMENT</p><h1>@ViewData["Title"]</h1></div>
+    <a asp-action="Performance" class="button outline"><span aria-hidden="true">←</span> Reviews</a>
+</div>
+<section class="panel form-panel">
+    <form asp-action="SaveReview" method="post">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="EmployeeId">Employee</label>
+                <select data-staff-picker asp-for="EmployeeId"><option value="">Select employee</option>@foreach (var employee in (List<Employee_Management_System.Models.Employee>)ViewBag.Employees){<option value="@employee.Id" data-initials="@employee.Initials" data-photo="@(PortraitAccess.HasPhoto(employee.Id) ? Url.Action("ProfileImage", "Employees", new { id = employee.Id }) : null)">@employee.Name</option>}</select>
+            </div>
+            <div class="field"><label asp-for="ReviewDate"></label><input asp-for="ReviewDate" type="date" /></div>
+            <div class="field"><label asp-for="Score"></label><select asp-for="Score"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+            <div class="field"><label asp-for="Goals"></label><input asp-for="Goals" /></div>
+            <div class="field" style="grid-column:1/-1"><label asp-for="Feedback"></label><input asp-for="Feedback" /></div>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">Save review</button></div>
+    </form>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

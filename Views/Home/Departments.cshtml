@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "Departments";
+    var people = (List<Employee_Management_System.Models.Employee>)ViewBag.Employees;
+    var departments = people.GroupBy(person => person.Department).OrderBy(group => group.Key);
+}
+<div class="page-heading"><div><p class="eyebrow">ORGANIZATION</p><h1>Departments</h1><p class="muted">See how your teams are growing.</p></div></div>
+<div class="dept-grid">
+    @foreach (var department in departments)
+    {
+        <section class="panel dept-card">
+            <div class="dept-icon" aria-hidden="true">◈</div><span class="badge-soft">@department.Count() people</span>
+            <h2>@department.Key</h2><p class="muted">Team members and current roles</p>
+            @foreach (var employee in department)
+            {
+                <div class="dept-member">@await Html.PartialAsync("_StaffAvatar", (employee.Id, employee.Name))<span><b>@employee.Name</b><small>@employee.Position</small></span></div>
+            }
+        </section>
+    }
+    @if (!departments.Any())
+    {
+        <p class="empty-inline">No department data is available yet.</p>
+    }
+</div>

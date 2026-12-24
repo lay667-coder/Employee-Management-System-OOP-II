@@ -1,0 +1,80 @@
+@using Employee_Management_System.Services
+@inject StaffAccess Access
+@model Employee
+@{
+    ViewData["Title"] = "Add New Employee";
+    var input = ViewBag.Onboarding as EmployeeOnboardingInput ?? new EmployeeOnboardingInput();
+}
+<noscript><p class="validation">Enable JavaScript to open this form and select an employment assignment.</p></noscript>
+<dialog id="employeeCreate" class="hr-employee-dialog" aria-labelledby="employeeTitle">
+ <form id="employee" asp-action="Save" method="post" enctype="multipart/form-data" novalidate>
+  <input asp-for="Id" type="hidden" />
+  <header class="hr-emp-header">
+   <div><h1 id="employeeTitle">Add New Employee</h1><span>Employee ID: <b id="employeeCodeLabel">Assigned on save</b></span></div>
+   <a class="hr-emp-close" asp-action="Index" aria-label="Close">&#10005;</a>
+  </header>
+  <div class="hr-emp-body">
+   <div class="hr-emp-tabs" role="tablist" aria-label="Employee setup">
+    <button type="button" id="basic-tab" role="tab" aria-controls="basic-panel" aria-selected="true">Basic Information</button>
+    <button type="button" id="permission-tab" role="tab" aria-controls="permission-panel" aria-selected="false" tabindex="-1">Permissions</button>
+   </div>
+   <div asp-validation-summary="All" class="validation" role="alert"></div>
+   <section id="basic-panel" role="tabpanel" aria-labelledby="basic-tab">
+    <div class="hr-emp-upload">
+     <div class="hr-emp-photo" aria-hidden="true"><span>&#9635;</span><img alt="" hidden /></div>
+     <div><b>Upload Profile Image</b><p>PNG or JPEG under 4 MB</p>
+      <label for="onboarding-photo" class="button primary hr-upload-label">Upload</label>
+      <input id="onboarding-photo" type="file" name="onboarding.Photo" accept="image/png,image/jpeg" class="hr-visually-hidden"/>
+      <button type="button" class="button outline" data-photo-clear>Cancel</button>
+      <span class="validation">@Html.ValidationMessage("onboarding.Photo")</span><span role="status" data-photo-status></span>
+     </div>
+    </div>
+    <div class="hr-emp-grid">
+     <label>First Name <em>*</em><input name="onboarding.FirstName" value="@input.FirstName" required maxlength="80" autocomplete="given-name"/></label>
+     <label>Last Name<input name="onboarding.LastName" value="@input.LastName" maxlength="80" autocomplete="family-name"/></label>
+     <label>Employee ID<input name="onboarding.EmployeeCode" value="@input.EmployeeCode" maxlength="24" placeholder="Auto-assigned if left blank"/></label>
+     <label asp-for="HireDate">Joining Date <em>*</em><input asp-for="HireDate" type="date" required/></label>
+     <label>Username <em>*</em><input name="onboarding.Username" value="@input.Username" required maxlength="40" autocomplete="off"/></label>
+     <label asp-for="Email">Email <em>*</em><input asp-for="Email" required autocomplete="off"/></label>
+     <label>Password <em>*</em><span class="hr-password"><input name="onboarding.Password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"/><button type="button" data-password-toggle aria-pressed="false">Show</button></span></label>
+     <label>Confirm Password <em>*</em><span class="hr-password"><input name="onboarding.ConfirmPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password"/><button type="button" data-password-toggle aria-pressed="false">Show</button></span></label>
+     <label asp-for="Phone">Phone Number <em>*</em><input asp-for="Phone" type="tel" required/></label>
+     <label>Company <em>*</em><input name="onboarding.Company" value="@input.Company" required maxlength="120" autocomplete="organization"/></label>
+     <div class="field"><label asp-for="DepartmentId">Department <em>*</em></label><select asp-for="DepartmentId" required><option value="">Select</option></select><button type="button" class="table-action" data-add="Department">+ New department</button></div>
+     <div class="field"><label asp-for="JobRoleId">Job Role <em>*</em></label><select asp-for="JobRoleId" required disabled><option value="">Select</option></select><button type="button" class="table-action" data-add="JobRole">+ Add job role</button></div>
+     <div class="field"><label asp-for="PositionId">Designation <em>*</em></label><select asp-for="PositionId" required disabled><option value="">Select</option></select><button type="button" class="table-action" data-add="Position">+ Add designation</button></div>
+     <label asp-for="Status">Status<select asp-for="Status"><option>Active</option><option>On leave</option><option>Inactive</option></select></label>
+     <label class="hr-emp-wide">About <em>*</em><textarea name="onboarding.About" maxlength="1500" required rows="3">@input.About</textarea></label>
+     <label asp-for="Salary">Monthly Salary (USD) <em>*</em><input asp-for="Salary" required type="number" min="0" max="10000000" step="0.01"/></label>
+     <label for="reason">Salary reason <em>*</em><input id="reason" name="reason" value="@ViewBag.Reason" maxlength="500" required/></label>
+    </div>
+    <p class="muted">Use at least 12 characters. After saving, an active employee can sign in as Staff with this username and password.</p>
+    <p id="assignmentHint" role="status" class="muted"></p>
+   </section>
+   <section id="permission-panel" role="tabpanel" aria-labelledby="permission-tab" hidden>
+    <h2>Staff permissions</h2><p>New accounts are Staff only. Staff can access only their own records. Inherited permissions follow Staff Access defaults.</p>
+    @foreach(var feature in StaffAccess.Features){
+      var selected = input.Permissions.GetValueOrDefault(feature.Key, "inherit");
+      <label class="hr-permission-row"><span><b>@feature.Value</b><small>Default: @(Access.Enabled(0,feature.Key)?"On":"Off")</small></span>
+       <select name="onboarding.Permissions[@feature.Key]">
+        <option value="inherit" selected="@(selected=="inherit")">Inherit default</option>
+        <option value="on" selected="@(selected=="on")">Allow</option>
+        <option value="off" selected="@(selected=="off")">Block</option>
+       </select>
+      </label>
+    }
+   </section>
+  </div>
+  <footer class="hr-emp-footer"><a class="button outline" asp-action="Index">Cancel</a><button class="button primary" type="submit">Save</button></footer>
+ </form>
+</dialog>
+<dialog id="quickAdd" class="panel people-dialog" aria-labelledby="quickTitle"><form class="stack-form" asp-controller="Tools" asp-action="Catalog" method="post">
+<input type="hidden" name="quick" value="true"/><input type="hidden" name="kind"/><input type="hidden" name="parent"/>
+<p class="eyebrow" id="quickParent"></p><h2 id="quickTitle"></h2><label>Name<input name="name" required maxlength="80"/></label><div role="alert" class="validation"></div>
+<div class="form-actions"><button class="button outline" type="button" onclick="this.closest('dialog').close()">Cancel</button><button class="button primary">Add</button></div>
+</form></dialog>
+@section Scripts {
+<script id="catalog" type="application/json">@Json.Serialize(ViewBag.Catalog)</script>
+<script src="~/js/employee.js" asp-append-version="true"></script>
+<script src="~/js/onboarding.js" asp-append-version="true"></script>
+}

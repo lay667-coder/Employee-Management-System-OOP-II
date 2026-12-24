@@ -1,0 +1,55 @@
+@using Employee_Management_System.Services
+@inject StaffAccess Access
+@model List<NotificationItem>
+@{
+    ViewData["Title"]="My workspace";
+    var tools = new[] {
+        ("Profile","Tools","Profile","Personal information and password"),
+        ("Attendance","Home","Attendance","Check in or review working hours"),
+        ("Leave","Home","Leaves","Request time off and track decisions"),
+        ("Payslips","Home","Payroll","View issued pay statements"),
+        ("Announcements","Tools","Announcements","Read company announcements")
+    };
+}
+<section class="staff-welcome">
+    <p class="eyebrow">@DateTime.Today.ToString("dddd, d MMMM yyyy")</p>
+    <h1>@await Html.PartialAsync("_StaffAvatar", (Access.EmployeeId ?? 0, User.Identity!.Name ?? "Staff")) Welcome, @User.Identity!.Name</h1>
+    <p>@(Access.EmployeeId==null?"This account has no linked employee record. Personal tools are unavailable.":"Your tools and latest updates are here.")</p>
+</section>
+<div class="staff-columns">
+<section><h2>My tools</h2>
+@foreach(var tool in tools.Where(t=>Access.Can(t.Item1))){
+    <a class="panel staff-tool" asp-controller="@tool.Item2" asp-action="@tool.Item3">
+        <span><b>@StaffAccess.Features[tool.Item1]</b><small>@tool.Item4</small></span>↗
+    </a>
+}
+<a class="panel staff-tool" asp-controller="Tools" asp-action="Performance"><span><b>Performance</b><small>Review feedback and goals</small></span>↗</a>
+<a class="panel staff-tool" asp-controller="Tools" asp-action="Notifications"><span><b>Notifications</b><small>Open your inbox and manage read status</small></span>↗</a>
+</section>
+<section><h2>Latest updates</h2>
+<div class="panel update-list">
+@foreach(var item in Model){
+    <a asp-controller="Tools" asp-action="Notifications"><small>@item.CreatedAt.ToString("MMM d · h:mm tt")</small>
+    <b>@item.Title @if(!item.IsRead){<span class="count-tag">New</span>}</b></a>
+}
+@if(Model.Count==0){
+    <div class="quiet-inbox"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 28 13 10h22l7 18v10H6zM6 28h12q6 11 12 0h12M18 18l5 5 8-8"/></svg>
+    <b>You’re all caught up</b><small>New updates will appear here.</small></div>
+}
+</div></section></div>
+@section Scripts {
+    <script>
+        const currentFeatures = @Json.Serialize(Access.VisibleFeatures());
+        async function checkStaffAccess() {
+            if (document.hidden) return;
+            try {
+                const response = await fetch('@Url.Action("MyFeatures", "Home")', { redirect: 'error' });
+                if (response.ok && (await response.json()) !== currentFeatures) location.reload();
+            } catch {
+                // Keep the dashboard available while offline.
+            }
+        }
+        document.addEventListener('visibilitychange', checkStaffAccess);
+        setInterval(checkStaffAccess, 15000);
+    </script>
+}

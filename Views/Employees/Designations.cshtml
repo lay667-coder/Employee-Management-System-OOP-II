@@ -1,0 +1,6 @@
+@model List<Position>
+@{ ViewData["Title"]="Designations"; var depts=(Dictionary<int,string>)ViewBag.PositionDepartments; var roles=(Dictionary<int,string>)ViewBag.PositionRoles; }
+<div class="page-heading"><div><p class="eyebrow">HRM / EMPLOYEES</p><h1>Designations</h1></div><a class="button primary" asp-controller="Tools" asp-action="Departments">Manage designations</a></div>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Designation</th><th>Department</th><th>Job role</th><th>Status</th></tr></thead><tbody>
+@foreach(var p in Model){<tr><td>@p.Name</td><td><a asp-controller="Tools" asp-action="Departments" asp-route-selected="@p.DepartmentId" asp-route-role="@p.JobRoleId">@depts.GetValueOrDefault(p.DepartmentId,"Unassigned")</a></td><td>@roles.GetValueOrDefault(p.JobRoleId??0,"Unassigned")</td><td>@(p.Archived?"Archived":"Active")</td></tr>}
+</tbody></table></div>@if(Model.Count==0){<p>No designations have been configured.</p>}</section>

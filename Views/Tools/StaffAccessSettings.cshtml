@@ -1,0 +1,42 @@
+@inject Employee_Management_System.Services.StaffAccess PortraitAccess
+@using Employee_Management_System.Services
+@inject StaffAccess Access
+@model List<Employee>
+@{ViewData["Title"]="Staff Access"; int id=ViewBag.EmployeeId;}
+<div class="page-heading"><div><p class="eyebrow">ADMIN / SETTINGS</p><h1>Staff Access</h1>
+<p class="muted">Individual settings take priority over defaults. Open staff dashboards refresh within 15 seconds of a change.</p></div></div>
+<section class="panel form-panel">
+<form method="get" class="field"><label for="employee">Manage access for</label>
+<select data-staff-picker id="employee" name="employee" onchange="this.form.submit()">
+<option value="0">All staff · defaults</option>
+@foreach(var e in Model){<option value="@e.Id" data-initials="@e.Initials" data-photo="@(PortraitAccess.HasPhoto(e.Id) ? Url.Action("ProfileImage", "Employees", new { id = e.Id }) : null)" selected="@(id==e.Id)">@e.Name · @e.Email</option>}
+</select></form>
+@foreach(var feature in StaffAccess.Features){
+    var enabled=Access.Enabled(id,feature.Key);
+    var inherited=Access.Rule(id,feature.Key)==null;
+    <form class="notification-row" method="post" asp-action="SetAccess">
+    <input type="hidden" name="employee" value="@id"/><input type="hidden" name="feature" value="@feature.Key"/>
+    <div class="notification-copy"><b>@feature.Value</b>
+    <p>@(id==0?"Default":inherited?"Inherited":"Overridden") · Default @(Access.Enabled(0,feature.Key)?"on":"off")</p></div>
+    @if(id!=0 && !inherited){<button name="value" value="inherit" class="table-action">Use default</button>}
+    <button role="switch" aria-label="@feature.Value" aria-checked="@(enabled?"true":"false")" class="button @(enabled?"primary":"outline")" name="value" value="@(enabled?"off":"on")">@(enabled?"On":"Off")</button>
+    </form>
+    @if (id == 0)
+    {
+        var exceptions = Model.Where(e => Access.Rule(e.Id, feature.Key) == !enabled).ToList();
+        @if (exceptions.Count > 0)
+        {
+            <details>
+                <summary>@exceptions.Count individual settings keep this @(enabled ? "off" : "on")</summary>
+                <p>Select an employee and choose “Use default” to follow the staff setting.</p>
+                <ul>
+                @foreach (var person in exceptions)
+                {
+                    <li><a asp-action="StaffAccessSettings" asp-route-employee="@person.Id"><span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (person.Id, person.Name)) <span>@person.Name</span></span> · @person.Email</a></li>
+                }
+                </ul>
+            </details>
+        }
+    }
+}
+</section>

@@ -1,0 +1,52 @@
+@model List<Employee_Management_System.Models.Attendance>
+@{
+    ViewData["Title"] = "Attendance";
+    DateOnly today = ViewBag.Today;
+    var current = Model.FirstOrDefault(item => item.Date == today);
+    var working = current?.CheckIn != null;
+}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">TIME & PRESENCE</p>
+        <h1>Attendance</h1>
+        <p class="muted">A clear view of daily presence and hours.</p>
+    </div>
+    @if (User.IsInRole("Staff"))
+    {
+        @if (current?.CheckOut != null)
+        {
+            <span class="status-pill">Attendance complete for today</span>
+        }
+        else
+        {
+            <form asp-action="@(working ? "CheckOut" : "CheckIn")" method="post">
+                <input type="hidden" name="day" value="@today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
+                <button class="button primary" type="submit">@(working ? "Check out" : "Check in")</button>
+            </form>
+        }
+    }
+</div>
+<section class="panel">
+    <div class="panel-heading">
+        <div><h2>Attendance history</h2><p>@today.ToString("dddd, MMMM d, yyyy")</p></div>
+        <span class="badge-soft">@Model.Count records</span>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>EMPLOYEE</th><th>DATE</th><th>CHECK IN</th><th>CHECK OUT</th><th>STATUS</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model.OrderByDescending(item => item.Date))
+                {
+                    <tr>
+                        <td><span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (item.EmployeeId, item.EmployeeName)) <span>@item.EmployeeName</span></span></td>
+                        <td>@item.Date.ToString("MMM d, yyyy")</td>
+                        <td>@(item.CheckIn?.ToString("h:mm:ss tt") ?? "—")</td>
+                        <td>@(item.CheckOut?.ToString("h:mm:ss tt") ?? "—")</td>
+                        <td><span class="status-pill">@(item.CheckOut.HasValue ? "Complete" : item.CheckIn.HasValue ? (item.Date == today ? "Working" : "Missing check-out") : "Not started")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Count == 0) { <p class="empty-inline">No attendance recorded yet.</p> }
+</section>

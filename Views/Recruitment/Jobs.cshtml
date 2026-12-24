@@ -1,0 +1,39 @@
+@model PresentationJobsPage
+@{ViewData["Title"]="Jobs";}
+<div class="page-heading">
+  <div><p class="eyebrow">RECRUITMENT</p><h1>Jobs <span class="count-tag">@Model.Jobs.Count</span></h1><p class="muted">Browse current and recent job postings.</p></div>
+  <a class="button primary" asp-action="Create">+ Add new job</a>
+</div>
+@if(Model.Selected is { } job){
+<section class="panel job-details" aria-label="Job details">
+ <div class="panel-heading"><div><p class="eyebrow">JOB-@job.Id.ToString("D3")</p><h2>@job.Title</h2><p>@job.Department &middot; @job.Location &middot; @job.Type</p></div><a class="button outline" asp-action="Jobs" asp-route-q="@Model.Query" asp-route-status="@Model.Status">Close details</a></div>
+ <p><strong>@job.Openings</strong> @(job.Openings==1?"opening":"openings") &middot; <span class="status-pill @(job.Status=="Open"?"":job.Status=="Closed"?"inactive":"pending")">@job.Status</span></p>
+ <h3>Job overview</h3>
+ <p style="white-space:pre-line">@job.Description</p>
+ <div class="job-fields">
+ @foreach (var (heading, content) in new[] { ("Responsibilities", job.Responsibilities), ("Qualifications", job.Qualifications) })
+ {
+    <div><h3>@heading</h3><ul>
+    @foreach (var line in content.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+    {
+        <li>@line</li>
+    }
+    </ul></div>
+ }
+ </div>
+</section>
+}
+<section class="panel people-list">
+ <form method="get" class="people-filters" asp-action="Jobs">
+  <label>Search<input type="search" name="q" value="@Model.Query" placeholder="Job, department, or location" /></label>
+  <label>Status<select name="status"><option value="">All statuses</option>@foreach(var state in new[]{"Open","Reviewing","Closed"}){<option value="@state" selected="@(Model.Status==state)">@state</option>}</select></label>
+  <button class="button primary" type="submit">Apply</button><a class="button outline" asp-action="Jobs">Reset</a>
+ </form>
+ <div class="table-scroll"><table><thead><tr><th scope="col">Job title</th><th scope="col">Department</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col">Openings</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
+ <tbody>
+ @foreach(var row in Model.Jobs){
+  <tr><td><b>@row.Title</b></td><td>@row.Department</td><td>@row.Location</td><td>@row.Type</td><td>@row.Openings</td><td><span class="status-pill @(row.Status=="Open"?"":row.Status=="Closed"?"inactive":"pending")">@row.Status</span></td><td><a class="text-link" asp-action="Jobs" asp-route-id="@row.Id" asp-route-q="@Model.Query" asp-route-status="@Model.Status">View job</a></td></tr>
+ }
+ </tbody></table></div>
+ @if(Model.Jobs.Count==0){<p class="empty-inline">No job postings match these filters.</p>}
+</section>

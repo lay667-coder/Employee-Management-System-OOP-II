@@ -1,0 +1,34 @@
+@inject Employee_Management_System.Services.StaffAccess PortraitAccess
+@model List<Employee_Management_System.Models.NotificationItem>
+@{bool announcements = ViewBag.AnnouncementsOnly == true;
+  ViewData["Title"]=announcements ? "Announcements" : "Notifications";}
+@if(announcements){
+    <div class="page-heading"><h1>Announcements</h1><a asp-action="Notifications">All notifications</a></div>
+} else {
+<div class="page-heading"><div><p class="eyebrow">UPDATES</p><h1>Notifications</h1><p class="muted">Leave, payroll, and review updates for your account.</p></div><form asp-action="MarkAllRead" method="post"><button class="button outline">Mark all as read</button></form></div>
+}
+@if(User.IsInRole("Staff")){
+    <div id="staff-inbox" data-last="@(Model.Select(n => n.Id).DefaultIfEmpty().Max())"
+         data-announcements="@(announcements ? "yes" : "no")">
+        <p class="muted" id="announcement-access" hidden="@(ViewBag.AnnouncementsDisabled != true)">Announcements are off for your account. Ask an administrator to enable them in Staff Access.</p>
+    </div>
+}
+@if(User.IsInRole("Admin")){
+<section class="panel form-panel">
+<h2>New announcement</h2>
+<form class="stack-form" method="post" asp-action="Announce" onsubmit="return confirm('Send to ' + this.elements.audience.selectedOptions[0].text + '?')">
+<label>Audience<select data-staff-picker name="audience" required>
+<option value="">Choose audience</option>
+<option value="all">All staff</option>
+@foreach(var d in (List<Department>)ViewBag.Departments){<option value="department-@d.Id">Department · @d.Name</option>}
+@foreach(var e in (List<Employee>)ViewBag.Employees){
+    var enabled = PortraitAccess.Enabled(e.Id, "Announcements");
+    <option value="employee-@e.Id" disabled="@(!enabled)" data-initials="@e.Initials" data-photo="@(PortraitAccess.HasPhoto(e.Id) ? Url.Action("ProfileImage", "Employees", new { id = e.Id }) : null)">@e.Name · @e.Email @(enabled ? "" : "· Announcements off")</option>
+}
+</select></label>
+<label>Message<textarea name="message" required maxlength="2000" rows="3"></textarea></label>
+<p class="muted">Only active staff with Announcements enabled receive messages. <a class="text-link" asp-action="StaffAccessSettings">Manage staff access</a></p>
+<button class="button primary">Review and send</button>
+</form></section>
+}
+<section class="panel">@foreach(var n in Model){<div class="notification-row @(n.IsRead?"read":"unread")"><span class="notification-dot"></span><div class="notification-copy"><b>@n.Title</b><p>@n.Message</p>@if(User.IsInRole("Admin") && n.Kind.StartsWith("StaffPasswordReset:", StringComparison.Ordinal) && int.TryParse(n.Kind["StaffPasswordReset:".Length..], out var employeeId)){<a class="text-link" asp-controller="Employees" asp-action="SetStaffPassword" asp-route-id="@employeeId">Set Staff password</a>}<small>@n.CreatedAt.ToString("MMM d, yyyy · h:mm tt")</small></div>@if(!n.IsRead){<form asp-action="MarkRead" method="post"><input type="hidden" name="id" value="@n.Id"/><button class="table-action">Mark as read</button></form>}</div>}@if(Model.Count==0){<p class="empty-inline">You are all caught up.</p>}</section>

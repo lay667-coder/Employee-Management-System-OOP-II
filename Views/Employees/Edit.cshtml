@@ -1,0 +1,75 @@
+@model Employee
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add employee" : "Edit employee";
+    var legacy = ViewBag.Legacy as string;
+}
+<div class="page-heading"><div><p class="eyebrow">PEOPLE DIRECTORY</p><h1>@ViewData["Title"]</h1></div>
+<a class="button outline" asp-action="Index">Back to people</a></div>
+<div class="employee-layout">
+<form asp-action="Save" method="post" id="employee">
+<input asp-for="Id" type="hidden"/>
+<div asp-validation-summary="ModelOnly" class="validation"></div>
+<section class="panel employee-block"><header><span>01</span><h2>Personal details</h2></header>
+<div class="form-grid">
+<div class="field wide"><label asp-for="Name">Full name</label><input asp-for="Name" required placeholder="Full legal name" autocomplete="off"/><span asp-validation-for="Name"></span></div>
+<div class="field"><label asp-for="Email">Work email</label><input asp-for="Email" required placeholder="name@company.com"/><span asp-validation-for="Email"></span></div>
+<div class="field"><label asp-for="Phone">Phone</label><input asp-for="Phone" placeholder="Optional" type="tel"/><span asp-validation-for="Phone"></span></div>
+</div>
+</section>
+<section class="panel employee-block"><header><span>02</span><h2>Employment</h2></header>
+@if(legacy != null){
+    <p class="notice">Legacy or archived assignment · @legacy. Leave the assignment unchanged to keep it.</p>
+}
+<div class="form-grid">
+<div class="field wide"><label asp-for="DepartmentId">Department</label>
+<select asp-for="DepartmentId"><option value="">Choose department</option></select>
+<span asp-validation-for="DepartmentId"></span>
+<button class="table-action" type="button" data-add="Department">+ New department</button></div>
+<div class="field"><label asp-for="JobRoleId">Job Role</label>
+<select asp-for="JobRoleId" disabled="disabled"><option value="">Choose job role</option></select>
+<span asp-validation-for="JobRoleId"></span>
+<button class="table-action" type="button" data-add="JobRole">+ Add job role</button></div>
+<div class="field"><label asp-for="PositionId">Position</label>
+<select asp-for="PositionId" disabled="disabled"><option value="">Choose position</option></select>
+<span asp-validation-for="PositionId"></span>
+<button class="table-action" type="button" data-add="Position">+ Add Position</button></div>
+<div class="field"><label asp-for="HireDate">Hire date</label><input asp-for="HireDate" type="date" required/><span asp-validation-for="HireDate"></span></div>
+<div class="field"><label asp-for="Status"></label><select asp-for="Status"><option>Active</option><option>On leave</option><option>Inactive</option></select><span asp-validation-for="Status"></span></div>
+</div>
+<p id="assignmentHint" role="status" class="muted"></p>
+</section>
+<section class="panel employee-block"><header><span>03</span><h2>Compensation</h2><small>Admin only</small></header>
+<div class="form-grid">
+<div class="field"><label asp-for="Salary">Monthly salary (USD)</label><input asp-for="Salary" type="number" inputmode="decimal" min="0" step="0.01" required/><span asp-validation-for="Salary"></span></div>
+<div class="field"><label for="reason">@(Model.Id==0?"Salary reason":"Reason if salary changes")</label><input id="reason" name="reason" required="@(Model.Id==0)" placeholder="@(Model.Id==0?"e.g. Starting salary":"e.g. Promotion")" value="@ViewBag.Reason" maxlength="500"/><span class="validation">@Html.ValidationMessage("reason")</span></div>
+</div>
+</section>
+</form>
+<aside class="panel employee-preview">
+    <p class="eyebrow">EMPLOYEE PREVIEW</p>
+    <div class="preview-name">@if (Model.Id > 0) { @await Html.PartialAsync("_StaffAvatar", (Model.Id, Model.Name)) } else { <span class="avatar" id="draftAvatar">+</span> }
+        <div><b id="draftName">New employee</b><small id="draftEmail">Work email</small></div>
+    </div>
+    <dl>
+        <dt>Department</dt><dd id="draftDepartment"></dd>
+        <dt>Job role</dt><dd id="draftRole"></dd>
+        <dt>Position</dt><dd id="draftPosition"></dd>
+        <dt>Hire date</dt><dd id="draftDate"></dd>
+        <dt>Status</dt><dd id="draftStatus"></dd>
+    </dl>
+    <p class="muted">@(Model.Id==0?"Saving creates a Staff login. You’ll see a temporary password after saving.":"Changing the job role keeps the same login permissions.")</p>
+    <div class="preview-actions">
+        <button class="button primary" form="employee" type="submit">@(Model.Id==0?"Add employee":"Save changes")</button>
+        <a class="button outline" asp-action="Index">Cancel</a>
+    </div>
+</aside>
+</div>
+<dialog id="quickAdd" class="panel people-dialog" aria-labelledby="quickTitle"><form class="stack-form" asp-controller="Tools" asp-action="Catalog" method="post">
+<input type="hidden" name="quick" value="true"/><input type="hidden" name="kind"/><input type="hidden" name="parent"/>
+<p class="eyebrow" id="quickParent"></p><h2 id="quickTitle"></h2><label>Name<input name="name" required maxlength="80"/></label><div role="alert" class="validation"></div>
+<div class="form-actions"><button class="button outline" type="button" onclick="this.closest('dialog').close()">Cancel</button><button class="button primary">Add</button></div>
+</form></dialog>
+@section Scripts {
+<script id="catalog" type="application/json">@Json.Serialize(ViewBag.Catalog)</script>
+<script src="~/js/employee.js" asp-append-version="true"></script>
+}

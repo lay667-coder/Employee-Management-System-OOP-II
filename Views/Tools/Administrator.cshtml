@@ -1,0 +1,29 @@
+﻿@model AdminProfile
+@{
+    ViewData["Title"] = "Administrator profile";
+    var own = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.Id.ToString();
+}
+<div class="page-heading"><h1>Administrator profile</h1></div>
+<section class="panel">
+    @if (ViewBag.Edit == true)
+    {
+        <form asp-action="SaveAdministrator" method="post" class="stack-form">
+            <input asp-for="Id" type="hidden" />
+            <div asp-validation-summary="All" class="validation"></div>
+            <label asp-for="Name">Full name</label>
+            <input asp-for="Name" autocomplete="name" required />
+            <label asp-for="Email">Sign-in email</label>
+            <input asp-for="Email" type="email" required />
+            @if (own) { <p>Saving your profile signs you out. Use your updated email to sign in again.</p> }
+            <button class="button primary">Save changes</button>
+        </form>
+    }
+    else
+    {
+        <h2>@Model.Name</h2>
+        <p>@Model.Email</p>
+        <p>Role · Administrator</p>
+        <a class="button primary" asp-action="Administrator" asp-route-id="@Model.Id" asp-route-edit="true">Edit profile</a>
+    }
+    <p><a class="text-link" asp-action="Profile">Back to profiles</a></p>
+</section>

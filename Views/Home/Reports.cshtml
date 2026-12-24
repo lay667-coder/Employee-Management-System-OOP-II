@@ -1,0 +1,30 @@
+@{
+    ViewData["Title"] = "Reports";
+    var employees = (List<Employee_Management_System.Models.Employee>)ViewBag.Employees;
+    var payroll = (List<Employee_Management_System.Models.Payroll>)ViewBag.Payroll;
+    var leaves = (List<Employee_Management_System.Models.LeaveRequest>)ViewBag.Leaves;
+    var departmentGroups = employees.GroupBy(employee => employee.Department).OrderByDescending(group => group.Count());
+}
+<div class="page-heading">
+    <div><p class="eyebrow">INSIGHTS & ANALYTICS</p><h1>Reports</h1><p class="muted">A snapshot of the organization, updated live.</p></div>
+    <div class="toolbar-actions">
+        <a class="button outline" asp-controller="Tools" asp-action="Export" asp-route-kind="employees">Employees CSV</a>
+        <a class="button outline" asp-controller="Tools" asp-action="Export" asp-route-kind="attendance">Attendance CSV</a>
+        <a class="button outline" asp-controller="Tools" asp-action="Export" asp-route-kind="leaves">Leave CSV</a>
+        <a class="button outline" asp-controller="Tools" asp-action="Export" asp-route-kind="reviews">Reviews CSV</a>
+        <button class="button outline" type="button" onclick="window.print()">Print report</button>
+    </div>
+</div>
+<div class="metric-grid">
+    <article class="metric"><div class="metric-top"><span>Active employees</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c.5-3 2.5-4.5 6-4.5s5.5 1.5 6 4.5" /></svg></i></div><strong>@employees.Count(employee => employee.Status == "Active")</strong><small class="up">Across @employees.Select(employee => employee.Department).Distinct().Count() departments</small></article>
+    <article class="metric"><div class="metric-top"><span>Monthly payroll</span><i>$</i></div><strong>$@payroll.Sum(item => item.Net).ToString("N0")</strong><small class="subtext">Net compensation</small></article>
+    <article class="metric"><div class="metric-top"><span>Leave requests</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16" /></svg></i></div><strong>@leaves.Count</strong><small class="warning">@leaves.Count(item => item.Status == "Pending") pending review</small></article>
+    <article class="metric"><div class="metric-top"><span>Avg. salary</span><i aria-hidden="true">$</i></div><strong>$@(employees.Count > 0 ? employees.Average(employee => employee.Salary).ToString("N0") : "0")</strong><small class="subtext">Monthly base</small></article>
+</div>
+<section class="panel">
+    <div class="panel-heading"><div><h2>Department distribution</h2><p>Headcount breakdown</p></div></div>
+    @foreach (var department in departmentGroups)
+    {
+        <div class="report-row"><span>@department.Key</span><div class="report-track"><i style="width:@(employees.Count > 0 ? department.Count() * 100 / employees.Count : 0)%"></i></div><b>@department.Count()</b></div>
+    }
+</section>

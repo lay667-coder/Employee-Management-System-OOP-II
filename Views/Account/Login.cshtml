@@ -1,0 +1,103 @@
+@model Employee_Management_System.Models.LoginInput
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Sign in";
+}
+<div class="login-wrap sign-in">
+    <section class="login-card">
+        <div class="login-brand"><div class="brand-mark"><span>N</span></div>Northstar <span>People</span></div>
+        
+        <h1>Welcome back</h1>
+        <p class="muted">Choose your account type to sign in.</p>
+        @if (TempData["PasswordResetComplete"] is string message)
+        {
+            <p class="recovery-status" role="status">@message</p>
+        }
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="validation"></div>
+            <div class="login-options" role="radiogroup" aria-label="Account type">
+                <input type="radio" asp-for="AccountType" id="loginAdmin" value="Admin" />
+                <label for="loginAdmin">Admin</label>
+                <input type="radio" asp-for="AccountType" id="loginStaff" value="Staff" />
+                <label for="loginStaff">Staff</label>
+            </div>
+            <span asp-validation-for="AccountType"></span>
+            <label asp-for="Username" id="usernameLabel">@(Model.AccountType == "Staff" ? "Username or work email" : "Username")</label>
+            <input asp-for="Username" type="text" placeholder="@(Model.AccountType == "Staff" ? "staff" : "admin")" autocomplete="username" autocapitalize="none" spellcheck="false" />
+            <span asp-validation-for="Username"></span>
+            <label asp-for="Password">Password</label>
+            <div class="password-box"><input asp-for="Password" type="password" placeholder="Enter your password" autocomplete="current-password" />
+                <button type="button" id="showPassword" aria-controls="Password" aria-pressed="false">Show</button></div>
+            <span asp-validation-for="Password"></span>
+            <button class="button primary full" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <a class="text-link recovery-link" id="forgotPasswordLink" asp-action="ForgotPassword" data-admin-url="@Url.Action("ForgotPassword")" data-staff-url="@Url.Action("ForgotStaffPassword")">Forgot password?</a>
+
+    </section>
+    <div class="summit" aria-hidden="true">
+        <svg class="sky" viewBox="0 202 640 540" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="halo"><stop stop-color="#b5f8ff" stop-opacity=".75"/><stop offset="1" stop-color="#b5f8ff" stop-opacity="0"/></radialGradient>
+          </defs>
+          <g transform="translate(116 0)">
+          <circle cx="398" cy="382" r="155" fill="url(#halo)"/>
+          <g stroke="#d9e8ff" fill="none" opacity=".35"><circle cx="398" cy="382" r="88"/><circle cx="398" cy="382" r="178"/><path d="M20 391 150 340 220 395 398 382 525 258 610 272"/></g>
+          <g fill="#fff"><circle cx="150" cy="340" r="4"/><circle cx="220" cy="395" r="3"/><circle cx="525" cy="258" r="4"/><circle cx="610" cy="272" r="3"/>
+          <path d="M398 298Q402 377 462 382Q403 386 398 457Q393 387 335 382Q393 377 398 298"/></g>
+          </g>
+        </svg>
+        <svg class="peaks" viewBox="0 202 640 540" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="ridge" x2=".2" y2=".65"><stop stop-color="#e7faff"/><stop offset=".42" stop-color="#9cbaff"/><stop offset="1" stop-color="#5844b0"/></linearGradient>
+          </defs>
+          <path fill="url(#ridge)" d="M0 623 115 492 211 565 398 472 470 534 563 481 640 540V820H0Z"/>
+          <path fill="#5253ab" d="M0 623 115 492 82 574 290 680 398 472 470 534 500 624 640 540V820H0Z"/>
+          <path fill="#d7eaff" opacity=".55" d="M115 492 82 574 130 538ZM563 481 470 534 536 522Z"/>
+        </svg>
+        <svg class="foothills" viewBox="0 202 640 540" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="valley" x2="0" y2=".7"><stop stop-color="#414aa1"/><stop offset="1" stop-color="#10163e"/></linearGradient>
+          </defs>
+          <path fill="url(#valley)" d="M0 548 198 675 285 616 352 651 563 481 490 582 640 644V820H0Z"/>
+          <path fill="#0b1034" d="M0 626 270 742 450 677 640 574V820H0Z"/>
+        </svg>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const landscape = document.querySelector('.sign-in .summit');
+        const motion = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
+        document.addEventListener('pointermove', event => {
+            if (!motion.matches) return;
+            landscape.style.perspectiveOrigin =
+                `${50 + (event.clientX / innerWidth - .5) * 12}% ${50 + (event.clientY / innerHeight - .5) * 12}%`;
+        });
+
+        const username = document.getElementById('Username');
+        const reveal = document.getElementById('showPassword');
+        const passwordField = document.getElementById('Password');
+        function showPassword(visible) {
+            passwordField.type = visible ? 'text' : 'password';
+            reveal.textContent = visible ? 'Hide' : 'Show';
+            reveal.setAttribute('aria-pressed', String(visible));
+        }
+        reveal.onclick = () => showPassword(passwordField.type === 'password');
+        function setLoginType() {
+            const staff = document.getElementById('loginStaff').checked;
+            document.getElementById('usernameLabel').textContent = staff ? 'Username or work email' : 'Username';
+            const forgotLink = document.getElementById('forgotPasswordLink');
+            forgotLink.href = staff ? forgotLink.dataset.staffUrl : forgotLink.dataset.adminUrl;
+            username.type = 'text';
+            username.placeholder = staff ? 'staff' : 'admin';
+        }
+        document.querySelector('.login-options').addEventListener('change', () => {
+            username.value = '';
+            passwordField.value = '';
+            showPassword(false);
+            setLoginType();
+            username.focus();
+        });
+        setLoginType();
+    </script>
+}

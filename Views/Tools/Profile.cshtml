@@ -1,0 +1,104 @@
+@model Employee_Management_System.Models.ChangePasswordInput
+@{ViewData["Title"]="Profile";var employee=ViewBag.Employee as Employee_Management_System.Models.Employee;}
+<div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h1>Profile & security</h1><p class="muted">@(User.IsInRole("Admin") ? "View and manage staff and administrator profiles." : "Review your profile and manage your password.")</p></div></div><div class="@(User.IsInRole("Admin") ? "admin-profile" : "content-grid")"><section class="panel"><div class="panel-heading"><div><h2>Personal profile</h2><p>Information associated with this account</p></div></div>@if (ViewBag.HasProfilePhoto == true) { <div class="own-profile-portrait"><img class="avatar directory-portrait" src="@Url.Action("MyProfileImage")" alt="Your profile photo" /></div> }
+@if (employee is not null && User.IsInRole("Staff"))
+{
+    <div class="own-profile-portrait">
+        <form asp-action="UpdateProfilePhoto" method="post" enctype="multipart/form-data" class="stack-form">
+            <label for="profile-photo">Your profile photo</label>
+            <input type="file" id="profile-photo" name="photo" accept="image/png,image/jpeg" required />
+            <small class="muted">PNG or JPEG, up to 4 MB.</small>
+            <button type="submit" class="button primary">Save photo</button>
+        </form>
+        @if (ViewBag.HasProfilePhoto == true)
+        {
+            <form asp-action="RemoveProfilePhoto" method="post" onsubmit="return confirm('Remove your profile photo?')">
+                <button type="submit" class="button outline">Remove photo</button>
+            </form>
+        }
+    </div>
+}
+<div class="profile-details"><div><small>NAME</small><b>@User.Identity!.Name</b></div><div><small>EMAIL</small><b>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</b></div><div><small>ROLE</small><b>@(User.IsInRole("Admin")?"Administrator":"Staff")</b></div>@if(employee!=null){<div><small>DEPARTMENT</small><b>@employee.Department</b></div><div><small>POSITION</small><b>@employee.Position</b></div>}</div></section>
+@if (User.IsInRole("Admin") && ViewBag.Directory is List<Employee> staff)
+{
+    <section class="panel">
+        <div class="panel-heading"><h2>Administrators</h2></div>
+        <div class="table-wrap">
+            <table aria-label="Administrators">
+                <thead><tr><th>Name</th><th>Email</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach (var admin in (List<AdminProfile>)ViewBag.Admins)
+                {
+                    var own = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == admin.Id.ToString();
+                    <tr>
+                        <td>@admin.Name @(own ? "(you)" : "")</td>
+                        <td>@admin.Email</td>
+                        <td><div class="profile-actions">
+                            <a asp-action="Administrator" asp-route-id="@admin.Id">View</a>
+                            <a asp-action="Administrator" asp-route-id="@admin.Id" asp-route-edit="true">Edit</a>
+                            @if (!own)
+                            {
+                                <form asp-action="DeleteAdministrator" method="post" onsubmit="return confirm('Permanently delete this administrator account?')">
+                                    <input type="hidden" name="id" value="@admin.Id" />
+                                    <button type="submit">Delete</button>
+                                </form>
+                            }
+                        </div></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-heading"><h2>Staff directory (@staff.Count)</h2></div>
+        <div class="table-wrap">
+            <table aria-label="Staff directory">
+                <thead>
+                    <tr>
+                        <th>Name</th><th>Email</th><th>Phone</th><th>Department</th>
+                        <th>Position</th><th>Hire date</th><th>Status</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var person in staff)
+                    {
+                        <tr>
+                            <td><span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (person.Id, person.Name)) <span>@person.Name</span></span></td><td>@person.Email</td>
+                            <td>@(string.IsNullOrWhiteSpace(person.Phone) ? "-" : person.Phone)</td>
+                            <td>@person.Department</td><td>@person.Position</td>
+                            <td>@person.HireDate.ToString("dd MMM yyyy")</td><td>@person.Status</td>
+                            <td><div class="profile-actions">
+                                <a asp-controller="Employees" asp-action="Details" asp-route-id="@person.Id">View</a>
+                                <a asp-controller="Employees" asp-action="Edit" asp-route-id="@person.Id">Edit</a>
+                                @if (ViewBag.StaffLoginIds is HashSet<int> loginIds && loginIds.Contains(person.Id))
+                                {
+                                    <a asp-controller="Employees" asp-action="SetStaffPassword" asp-route-id="@person.Id">Change password</a>
+                                }
+                                else
+                                {
+                                    <span class="muted">No staff login</span>
+                                }
+                                <form asp-action="DeleteStaffProfile" method="post" onsubmit="return confirm('Permanently delete this staff profile, photo and login? The employee will become inactive. Employment history will be retained.')">
+                                    <input type="hidden" name="id" value="@person.Id" />
+                                    <button type="submit">Delete</button>
+                                </form>
+                            </div></td>
+                        </tr>
+                    }
+                    @if (staff.Count == 0)
+                    {
+                        <tr><td colspan="8">No staff records yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (User.IsInRole("Staff"))
+{
+    <section class="panel"><div class="panel-heading"><div><h2>Change password</h2><p>Use at least 12 characters.</p></div></div><form asp-action="ChangePassword" method="post" class="stack-form"><div asp-validation-summary="ModelOnly" class="validation"></div><label asp-for="CurrentPassword">Current password<input asp-for="CurrentPassword" type="password" autocomplete="current-password"/></label><span asp-validation-for="CurrentPassword" class="validation"></span><label asp-for="NewPassword">New password<input asp-for="NewPassword" type="password" autocomplete="new-password"/></label><span asp-validation-for="NewPassword" class="validation"></span><label asp-for="ConfirmPassword">Confirm new password<input asp-for="ConfirmPassword" type="password" autocomplete="new-password"/></label><span asp-validation-for="ConfirmPassword" class="validation"></span><button class="button primary">Update password</button></form></section>
+}
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial"/> }

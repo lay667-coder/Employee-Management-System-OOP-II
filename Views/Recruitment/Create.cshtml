@@ -1,0 +1,25 @@
+@model NewJob
+@{ ViewData["Title"] = "Add new job"; }
+<div class="page-heading">
+    <div><p class="eyebrow">RECRUITMENT</p><h1>Add new job</h1></div>
+    <a class="button outline" asp-action="Jobs">Back to jobs</a>
+</div>
+<form asp-action="Create" method="post" class="panel stack-form job-form">
+    <div asp-validation-summary="All" class="validation" role="alert"></div>
+    <div class="job-fields">
+        <div class="field"><label asp-for="Title"></label><input asp-for="Title" required /></div>
+        <div class="field"><label asp-for="Department"></label><input asp-for="Department" required /></div>
+        <div class="field"><label asp-for="Location"></label><input asp-for="Location" required /></div>
+        <div class="field"><label asp-for="Type"></label><select asp-for="Type">
+            <option>Full-time</option><option>Part-time</option><option>Contract</option><option>Internship</option><option>Temporary</option>
+        </select></div>
+        <div class="field"><label asp-for="Openings"></label><input asp-for="Openings" min="1" max="9999" required /></div>
+        <div class="field"><label asp-for="Status"></label><select asp-for="Status">
+            <option>Open</option><option>Reviewing</option><option>Closed</option>
+        </select></div>
+    </div>
+    <div class="field"><label asp-for="Description">Job overview</label><textarea asp-for="Description" rows="3" required placeholder="What will this person contribute to the team?"></textarea></div>
+    <div class="field"><label asp-for="Responsibilities">Responsibilities (one per line)</label><textarea asp-for="Responsibilities" rows="4" required></textarea></div>
+    <div class="field"><label asp-for="Qualifications">Qualifications (one per line)</label><textarea asp-for="Qualifications" rows="4" required></textarea></div>
+    <div><button class="button primary" type="submit">Save job</button> <a class="button outline" asp-action="Jobs">Cancel</a></div>
+</form>

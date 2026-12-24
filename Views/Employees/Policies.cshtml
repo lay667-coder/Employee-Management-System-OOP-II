@@ -1,0 +1,7 @@
+@using Employee_Management_System.Services
+@inject StaffAccess Access
+@{ViewData["Title"]="Policies";}
+<div class="page-heading"><div><p class="eyebrow">HRM / EMPLOYEES</p><h1>Policies</h1><p>Default access for Staff accounts.</p></div><a class="button primary" asp-controller="Tools" asp-action="StaffAccessSettings">Manage staff access</a></div>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Staff feature</th><th>Default policy</th></tr></thead><tbody>
+@foreach(var f in StaffAccess.Features){<tr><td>@f.Value</td><td>@(Access.Enabled(0,f.Key)?"Allowed":"Blocked")</td></tr>}
+</tbody></table></div><p>Staff can access only their own records. Individual overrides are managed in Staff Access.</p></section>

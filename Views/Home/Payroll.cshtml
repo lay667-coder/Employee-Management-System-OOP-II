@@ -1,0 +1,28 @@
+@model List<Employee_Management_System.Models.Payroll>
+@{
+    ViewData["Title"] = "Payroll";
+}
+<div class="page-heading">
+    <div><p class="eyebrow">COMPENSATION</p><h1>Payroll</h1><p class="muted">Your transparent view into monthly compensation.</p></div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="toolbar-actions"><form asp-action="ProcessPayroll" method="post"><button class="button primary" type="submit">Process this month</button></form></div>
+    }
+</div>
+<div class="metric-grid compact-metrics">
+    <article class="metric"><div class="metric-top"><span>Net pay this month</span><i>$</i></div><strong>$@Model.Where(p=>p.Month==DateTime.Today.ToString("MMMM yyyy")).Sum(item => item.Net).ToString("N2")</strong><small class="subtext">@DateTime.Today.ToString("MMMM yyyy")</small></article>
+    <article class="metric"><div class="metric-top"><span>Pay statements</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5" /></svg></i></div><strong>@Model.Count</strong><small class="up">Available records</small></article>
+</div>
+<section class="panel">
+    <div class="panel-heading"><div><h2>Pay statements</h2><p>Itemized monthly compensation</p></div></div>
+    <div class="table-scroll">
+        <table><thead><tr>@if (User.IsInRole("Admin")){<th>EMPLOYEE</th>}<th>PERIOD</th><th>BASIC</th><th>ALLOWANCE</th><th>DEDUCTIONS</th><th>NET PAY</th></tr></thead>
+            <tbody>
+                @foreach (var statement in Model.OrderByDescending(item => item.Id))
+                {
+                    <tr>@if (User.IsInRole("Admin")){<td><span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (statement.EmployeeId, statement.EmployeeName)) <span>@statement.EmployeeName</span></span></td>}<td>@statement.Month</td><td>$@statement.Basic.ToString("N2")</td><td>$@statement.Allowance.ToString("N2")</td><td>$@statement.Deduction.ToString("N2")</td><td><b>$@statement.Net.ToString("N2")</b></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

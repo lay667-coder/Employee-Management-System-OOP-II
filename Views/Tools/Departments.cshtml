@@ -1,0 +1,111 @@
+@model List<Department>
+@{
+    ViewData["Title"] = "Departments";
+    var people = (List<Employee>)ViewBag.People;
+    var roles = (List<JobRole>)ViewBag.Roles;
+    var positions = (List<Position>)ViewBag.Positions;
+    var ordered = Model.OrderBy(d => d.Archived).ThenBy(d => d.Name).ToList();
+    int.TryParse(Context.Request.Query["selected"], out var selected);
+    int.TryParse(Context.Request.Query["role"], out var openRole);
+    var current = ordered.FirstOrDefault(d => d.Id == selected) ?? ordered.FirstOrDefault();
+    var unresolved = people.Where(e => e.DepartmentId == null).ToList();
+}
+<div class="page-heading">
+    <div><p class="eyebrow">ORGANIZATION</p><h1>Departments</h1></div>
+    <button class="button primary" data-kind="Department">+ New department</button>
+</div>
+<div class="org-layout">
+    <aside class="panel org-list">
+        <form method="get" role="search">
+            <input type="search" name="q" value="@ViewBag.Query" placeholder="Find a department" aria-label="Search departments"/>
+            <button class="button outline" aria-label="Search" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+        </form>
+        @if(!string.IsNullOrEmpty(ViewBag.Query)){<a class="text-link" asp-action="Departments">Clear search</a>}
+        <nav aria-label="Department list">
+        @foreach(var item in ordered){
+            var count = people.Count(e=>e.DepartmentId==item.Id);
+            <a asp-action="Departments" asp-route-selected="@item.Id" asp-route-q="@ViewBag.Query"
+               aria-current="@(item.Id==current?.Id?"true":"false")">
+                <span class="org-icon tone-@(item.Id%4)">@string.Concat(item.Name.Take(2)).ToUpperInvariant()</span>
+                <span><b>@item.Name</b><small>@(item.Archived?"Archived":count==1?"1 employee":$"{count} employees")</small></span>
+                <span aria-hidden="true">›</span>
+            </a>
+        }
+        </nav>
+    </aside>
+    @if(current is {} d){
+        var members=people.Where(e=>e.DepartmentId==d.Id).OrderBy(e=>e.Name).ToList();
+        var jobs=roles.Where(r=>r.DepartmentId==d.Id).OrderBy(r=>r.Archived).ToList();
+        <section class="panel org-detail" data-department="@d.Id">
+            <header class="org-line">
+                <div><p class="eyebrow">@(d.Archived?"ARCHIVED DEPARTMENT":"DEPARTMENT")</p><h2>@d.Name</h2></div>
+                @if(!d.Archived){
+                    <div class="org-buttons">
+                    <button class="button outline" data-kind="Department" data-id="@d.Id" data-name="@d.Name" data-manager="@d.Manager" data-description="@d.Description">Edit</button>
+                    <button class="table-action danger" data-kind="Department" data-id="@d.Id" data-name="@d.Name" data-archive>Archive</button>
+                    </div>
+                }
+            </header>
+            @if(!string.IsNullOrWhiteSpace(d.Manager)){<p>Manager · @d.Manager</p>}
+            @if(!string.IsNullOrWhiteSpace(d.Description)){<p class="muted">@d.Description</p>}
+            <div class="org-stats">
+                <div><b>@members.Count</b>Employees</div>
+                <div><b>@jobs.Count(r=>!r.Archived)</b>Job roles</div>
+                <div><b>@positions.Count(p=>!p.Archived && jobs.Any(r=>!r.Archived && r.Id==p.JobRoleId))</b>Positions</div>
+            </div>
+            <div class="org-line"><h3>Job roles &amp; positions</h3>
+            @if(!d.Archived){<button class="org-link" data-kind="JobRole" data-parent="@d.Id">+ Add job role</button>}</div>
+            @if(!jobs.Any()){
+                <p class="org-empty">@(d.Archived?"No job roles recorded.":"Add a job role first. Then open it to add positions for this department.")</p>
+            }
+            @foreach(var r in jobs){
+                var children=positions.Where(p=>p.JobRoleId==r.Id).ToList();
+                var archived=d.Archived || r.Archived;
+                <details class="org-role" open="@(openRole==r.Id)">
+                    <summary>@r.Name <small>@(archived?"Archived":$"{children.Count(p=>!p.Archived)} positions")</small></summary>
+                    @if(!archived){
+                        <partial name="_CatalogLine" model='@(("JobRole",r.Id,d.Id,r.Name))'/>
+                    }
+                    @foreach(var p in children){
+                        if(archived || p.Archived){<p class="muted">@p.Name · Archived</p>}
+                        else {<partial name="_CatalogLine" model='@(("Position",p.Id,r.Id,p.Name))'/>}
+                    }
+                    @if(!archived){<button class="org-link" data-kind="Position" data-parent="@r.Id">+ Add position</button>}
+                </details>
+            }
+            <div class="org-line"><h3>Employees</h3>
+                <a class="org-link" asp-controller="Employees" asp-action="Index" asp-route-department="@d.Name">View directory ↗</a>
+            </div>
+            @if(members.Count==0){<p class="org-empty">No employees assigned.</p>}
+            @foreach(var e in members){
+                <a class="org-person" asp-controller="Employees" asp-action="Edit" asp-route-id="@e.Id">
+                    @await Html.PartialAsync("_StaffAvatar", (e.Id, e.Name))
+                    <span><b>@e.Name</b><small>@e.Position</small></span>
+                    <span class="@(e.JobRoleId==null?"needs-role":"org-link")">@(e.JobRoleId==null?"Assign role":"Edit")</span>
+                </a>
+            }
+        </section>
+    }else{
+        <section class="panel org-detail"><h2>No departments found</h2><p class="muted">Try another name or add a department.</p></section>
+    }
+</div>
+@if(unresolved.Any()){
+    <details class="panel org-role"><summary>Unresolved departments (@unresolved.Count)</summary>
+    @foreach(var e in unresolved){<p><a class="org-link" asp-controller="Employees" asp-action="Edit" asp-route-id="@e.Id"><span class="staff-person">@await Html.PartialAsync("_StaffAvatar", (e.Id, e.Name)) <span>@e.Name</span></span> · @e.Department / @e.Position</a></p>}
+    </details>
+}
+<dialog class="panel people-dialog" id="catalogEditor" aria-labelledby="editorTitle">
+<form asp-action="Catalog" method="post" class="stack-form">
+    <input type="hidden" name="quick" value="true"/><input type="hidden" name="kind"/>
+    <input type="hidden" name="id"/><input type="hidden" name="parent"/><input type="hidden" name="archive"/>
+    <p class="eyebrow" id="editorContext"></p><h2 id="editorTitle"></h2>
+    <label>Name<input name="name" required maxlength="80" autocomplete="off"/></label>
+    <fieldset><label>Manager (optional)<input name="manager"/></label>
+    <label>Description (optional)<textarea rows="3" name="description"></textarea></label></fieldset>
+    <p class="muted" id="archiveNote">Historical records will be kept. Reassign active employees before archiving.</p>
+    <div class="validation" role="alert"></div>
+    <div class="org-buttons"><button type="button" class="button outline" onclick="this.closest('dialog').close()">Cancel</button>
+    <button type="submit" class="button primary">Save</button></div>
+</form>
+</dialog>
+@section Scripts {<script src="~/js/departments.js" asp-append-version="true"></script>}

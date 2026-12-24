@@ -1,0 +1,12 @@
+@model List<Employee_Management_System.Models.PerformanceReview>
+@{ViewData["Title"]="Performance";}
+
+<div class="page-heading"><div><p class="eyebrow">GROWTH & DEVELOPMENT</p><h1>Performance reviews</h1><p class="muted">Goals, feedback, and review history.</p></div>@if(User.IsInRole("Admin")){<a class="button primary" asp-action="Review">+ Write a review</a>}</div><section class="panel"><div class="table-scroll"><table><thead><tr><th>EMPLOYEE</th><th>REVIEW DATE</th><th>SCORE</th><th>GOALS</th><th>FEEDBACK</th>@if(User.IsInRole("Admin")){<th></th>}</tr></thead><tbody>@foreach(var r in Model){<tr>
+<td>
+    <div class="staff-person">
+        @await Html.PartialAsync("_StaffAvatar", (r.EmployeeId, r.EmployeeName))
+        <div><b>@r.EmployeeName</b><small class="muted">Reviewed by @r.Reviewer</small></div>
+    </div>
+</td>
+<td>@r.ReviewDate.ToString("MMM d, yyyy")</td><td><span class="badge-soft">@r.Score / 5</span></td><td>@r.Goals</td><td>@r.Feedback</td>@if(User.IsInRole("Admin")){<td><a class="table-action" asp-action="Review" asp-route-id="@r.Id">Edit</a><form class="inline" asp-action="DeleteReview" method="post"><input type="hidden" name="id" value="@r.Id"/><button class="table-action danger">Delete</button></form></td>}</tr>}</tbody></table></div>@if(Model.Count==0){<p class="empty-inline">No reviews are available yet.</p>}</section>
+

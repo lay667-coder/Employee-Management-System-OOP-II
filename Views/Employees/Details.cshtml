@@ -1,0 +1,51 @@
+@model Employee_Management_System.Models.Employee
+@{
+    ViewData["Title"] = "Employee details";
+}
+@if (ViewBag.Profile is { } profile) {
+ <section class="panel hr-employee-profile" aria-label="Employee profile">
+  @if (profile.HasPhoto) { <img src="@Url.Action("ProfileImage", new { id = Model.Id })" alt="Profile photo for @Model.Name" /> }
+  <h2>@Model.Name</h2>
+  <p><b>Employee ID:</b> @profile.EmployeeCode &middot; <b>Username:</b> @profile.Username</p>
+  <p><b>Company:</b> @profile.Company</p><p>@profile.About</p>
+ </section>
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">PEOPLE DIRECTORY</p>
+        <h1>@Model.Name</h1>
+        <p class="muted">@ViewBag.Role · @Model.Position · @Model.Department</p>
+    </div>
+    <a class="button outline" asp-action="Index"><span aria-hidden="true">←</span> People directory</a>
+</div>
+<section class="panel profile-details">
+    <div><small>EMAIL</small><b>@Model.Email</b></div>
+    <div><small>PHONE</small><b>@Model.Phone</b></div>
+    <div><small>HIRE DATE</small><b>@Model.HireDate.ToString("MMMM d, yyyy")</b></div>
+    <div><small>STATUS</small><b>@Model.Status</b></div>
+    <div><small>MONTHLY SALARY</small><b>$@Model.Salary.ToString("N2")</b></div>
+</section>
+
+<p><a class="button outline" asp-action="SetStaffPassword" asp-route-id="@Model.Id">Set Staff password</a></p>
+@if (Model.Status != "Inactive")
+{
+    <section class="panel" style="padding: 1.5rem; margin-block: 1rem">
+        <h2>Staff sign-in</h2>
+        <p class="muted">If this employee needs a new password, create a one-time setup link.</p>
+        <form asp-action="StaffInvitation" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="button outline">Create password setup link</button>
+        </form>
+    </section>
+}
+
+<section class="panel">
+<div class="panel-heading"><h2>Salary history · USD</h2></div>
+<div class="table-scroll"><table>
+<thead><tr><th>CHANGED (UTC)</th><th>ADMIN ID</th><th>PREVIOUS</th><th>NEW</th><th>REASON</th></tr></thead>
+<tbody>
+@foreach(var change in (List<SalaryChange>)ViewBag.History){
+<tr><td>@change.ChangedAt.ToString("yyyy-MM-dd HH:mm")</td><td>@change.AdminId</td>
+<td>@(change.OldAmount?.ToString("N2")??"Initial")</td><td>@change.NewAmount.ToString("N2")</td><td>@change.Reason</td></tr>
+}
+</tbody></table></div></section>
